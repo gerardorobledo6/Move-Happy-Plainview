@@ -392,9 +392,7 @@ const filteredPlan = useMemo(() => {
                     </div>
                 </div>
             
-            </div>
-
-                                    </div>
+                        </div>
 
             <div style={{
                 display: 'grid',
