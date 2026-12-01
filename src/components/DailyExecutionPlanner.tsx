@@ -624,29 +624,7 @@ const filteredPlan = useMemo(() => {
                 </div>
             ) : (
                 <div className={styles.agendaContainer}>
-                    {(selectedPriority === null) && plan.followUpAgenda.length > 0 && (
-                        <div className={styles.agendaSection}>
-                            <div className={`${styles.sectionHeader} ${styles.followUp}`}>
-                                <Phone size={18} /> 📞 Follow-Ups Needed Today
-                            </div>
-                            <div className={styles.aiAgendaGrid}>
-                                {plan.followUpAgenda.map((followUp, idx) => (
-                                    <div key={`${followUp.cardId}-${idx}`} className={styles.aiActionCard}>
-                                        <div className={`${styles.actionIcon} ${styles.follow_up}`}>
-                                            <Mail size={16} />
-                                        </div>
-                                        <div className={styles.actionContent}>
-                                            <div className={styles.actionTitle}>{followUp.cardTitle}</div>
-                                            <div className={styles.actionReason}>{followUp.reason}</div>
-                                        </div>
-                                        <div className={`${styles.actionPriority} ${styles[followUp.priority]}`}>
-                                            {followUp.daysSinceLastActivity}d idle
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                    
 
 
                     {(selectedPriority === null || selectedPriority === 'URGENT') && filteredPlan.urgent.length > 0 && (
