@@ -623,72 +623,75 @@ const filteredPlan = useMemo(() => {
                                 })}
                             </div>
                         );
-                            {filteredPlan.executionOrder.length === 0 ? (
-                <div className={styles.emptyState}>
-                    <CheckCircle2 size={48} color="#10b981" style={{ margin: '0 auto 1rem auto', opacity: 0.5 }} />
-                    <h2>You're all caught up!</h2>
-                    <p>No tasks assigned to you for execution today.</p>
+                            
+                    })()}
+
                 </div>
-            ) : (
-                <div className={styles.agendaContainer}>
-                    
 
-
-                    {(selectedPriority === null || selectedPriority === 'URGENT') && filteredPlan.urgent.length > 0 && (
-                        <div className={styles.agendaSection}>
-                            <div className={`${styles.sectionHeader} ${styles.urgent}`}>
-                                <Flame size={18} /> First Priority: Urgent
-                            </div>
-                            {filteredPlan.urgent.map(card => (
-                                <AgendaCard 
-                                    key={card.id} 
-                                    card={card} 
-                                    onResolve={(id) => onResolveTask?.(id)}
-                                    focused={focusedTaskId === card.id}
-                                    onFocus={setFocusedTaskId}
-                                />
-                            ))}
-                        </div>
-                    )}
-
-                    {(selectedPriority === null || selectedPriority === 'HIGH') && filteredPlan.high.length > 0 && (
-                        <div className={styles.agendaSection}>
-                            <div className={`${styles.sectionHeader} ${styles.high}`}>
-                                <AlertTriangle size={18} /> Second Priority: High
-                            </div>
-                            {filteredPlan.high.map(card => (
-                                <AgendaCard 
-                                    key={card.id} 
-                                    card={card} 
-                                    onResolve={(id) => onResolveTask?.(id)}
-                                    focused={focusedTaskId === card.id}
-                                    onFocus={setFocusedTaskId}
-                                />
-                            ))}
-                        </div>
-                    )}
-
-                    {(selectedPriority === null || selectedPriority === 'NORMAL') && filteredPlan.normal.length > 0 && (
-                        <div className={styles.agendaSection}>
-                            <div className={`${styles.sectionHeader} ${styles.normal}`}>
-                                <CheckCircle2 size={18} /> Third Priority: Normal
-                            </div>
-                            {filteredPlan.normal.map(card => (
-                                <AgendaCard 
-                                    key={card.id} 
-                                    card={card} 
-                                    onResolve={(id) => onResolveTask?.(id)}
-                                    focused={focusedTaskId === card.id}
-                                    onFocus={setFocusedTaskId}
-                                />
-                            ))}
-                        </div>
-                                        )}
+{filteredPlan.executionOrder.length === 0 ? (
+    <div className={styles.emptyState}>
+        <CheckCircle2 size={48} color="#10b981" style={{ margin: '0 auto 1rem auto', opacity: 0.5 }} />
+        <h2>You're all caught up!</h2>
+        <p>No tasks assigned to you for execution today.</p>
+    </div>
+) : (
+    <div className={styles.agendaContainer}>
+        {(selectedPriority === null || selectedPriority === 'URGENT') && filteredPlan.urgent.length > 0 && (
+            <div className={styles.agendaSection}>
+                <div className={`${styles.sectionHeader} ${styles.urgent}`}>
+                    <Flame size={18} /> First Priority: Urgent
                 </div>
-            )}
+                {filteredPlan.urgent.map(card => (
+                    <AgendaCard
+                        key={card.id}
+                        card={card}
+                        onResolve={(id) => onResolveTask?.(id)}
+                        focused={focusedTaskId === card.id}
+                        onFocus={setFocusedTaskId}
+                    />
+                ))}
+            </div>
+        )}
+
+        {(selectedPriority === null || selectedPriority === 'HIGH') && filteredPlan.high.length > 0 && (
+            <div className={styles.agendaSection}>
+                <div className={`${styles.sectionHeader} ${styles.high}`}>
+                    <AlertTriangle size={18} /> Second Priority: High
+                </div>
+                {filteredPlan.high.map(card => (
+                    <AgendaCard
+                        key={card.id}
+                        card={card}
+                        onResolve={(id) => onResolveTask?.(id)}
+                        focused={focusedTaskId === card.id}
+                        onFocus={setFocusedTaskId}
+                    />
+                ))}
+            </div>
+        )}
+
+        {(selectedPriority === null || selectedPriority === 'NORMAL') && filteredPlan.normal.length > 0 && (
+            <div className={styles.agendaSection}>
+                <div className={`${styles.sectionHeader} ${styles.normal}`}>
+                    <CheckCircle2 size={18} /> Third Priority: Normal
+                </div>
+                {filteredPlan.normal.map(card => (
+                    <AgendaCard
+                        key={card.id}
+                        card={card}
+                        onResolve={(id) => onResolveTask?.(id)}
+                        focused={focusedTaskId === card.id}
+                        onFocus={setFocusedTaskId}
+                    />
+                ))}
+            </div>
+        )}
+    </div>
+)}
             </div>
         </div>
     );
 };
 
 export default DailyExecutionPlanner;
+
