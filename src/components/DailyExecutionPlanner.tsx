@@ -394,10 +394,10 @@ const filteredPlan = useMemo(() => {
             
                         </div>
 
-            <div style={{
+                        <div style={{
                 display: 'grid',
-                gridTemplateColumns: '260px minmax(0, 1fr)',
-                gap: '20px',
+                gridTemplateColumns: '320px minmax(0, 1fr)',
+                gap: '16px',
                 alignItems: 'start',
                 width: '100%'
             }}>
@@ -554,68 +554,75 @@ const filteredPlan = useMemo(() => {
                             }
                         ];
 
-                        return indicators.map(item => {
-                            const IndicatorIcon = item.icon;
-                            const isSelected = selectedProcess === item.name;
+                                                return (
+                            <div style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                columnGap: '8px',
+                                rowGap: '3px',
+                                width: '100%'
+                            }}>
+                                {indicators.map(item => {
+                                    const IndicatorIcon = item.icon;
+                                    const isSelected = selectedProcess === item.name;
 
-                            return (
-                                <button
-                                    key={item.name}
-                                    type="button"
-                                    disabled={!item.clickable}
-                                    onClick={() => {
-                                        if (item.clickable) {
-                                            setSelectedProcess(prev =>
-                                                prev === item.name ? null : item.name
-                                            );
-                                        }
-                                    }}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        width: '100%',
-                                        gap: '10px',
-                                        padding: '9px 8px',
-                                        marginBottom: '3px',
-                                        border: 'none',
-                                        borderLeft: isSelected
-                                            ? `3px solid ${item.color}`
-                                            : '3px solid transparent',
-                                        borderRadius: '6px',
-                                        background: isSelected ? '#f1f5f9' : 'transparent',
-                                        cursor: item.clickable ? 'pointer' : 'default',
-                                        textAlign: 'left'
-                                    }}
-                                >
-                                    <IndicatorIcon
-                                        size={17}
-                                        color={item.color}
-                                        strokeWidth={2.3}
-                                    />
+                                    return (
+                                        <button
+                                            key={item.name}
+                                            type="button"
+                                            disabled={!item.clickable}
+                                            onClick={() => {
+                                                if (item.clickable) {
+                                                    setSelectedProcess(prev =>
+                                                        prev === item.name ? null : item.name
+                                                    );
+                                                }
+                                            }}
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                minWidth: 0,
+                                                width: '100%',
+                                                gap: '6px',
+                                                padding: '7px 4px',
+                                                border: 'none',
+                                                borderLeft: isSelected
+                                                    ? `3px solid ${item.color}`
+                                                    : '3px solid transparent',
+                                                borderRadius: '6px',
+                                                background: isSelected ? '#f1f5f9' : 'transparent',
+                                                cursor: item.clickable ? 'pointer' : 'default',
+                                                textAlign: 'left'
+                                            }}
+                                        >
+                                            <IndicatorIcon
+                                                size={15}
+                                                color={item.color}
+                                                strokeWidth={2.3}
+                                            />
 
-                                    <span style={{
-                                        flex: 1,
-                                        fontSize: '12px',
-                                        fontWeight: isSelected ? 800 : 600,
-                                        color: '#475569'
-                                    }}>
-                                        {item.name}
-                                    </span>
+                                            <span style={{
+                                                flex: 1,
+                                                minWidth: 0,
+                                                fontSize: '11px',
+                                                fontWeight: isSelected ? 800 : 600,
+                                                color: '#475569'
+                                            }}>
+                                                {item.name}
+                                            </span>
 
-                                    <strong style={{
-                                        fontSize: '14px',
-                                        fontWeight: 800,
-                                        color: item.color
-                                    }}>
-                                        {item.count}
-                                    </strong>
-                                </button>
-                            );
-                        });
-                    })()}
-                </div>
-
-
+                                            <strong style={{
+                                                fontSize: '13px',
+                                                fontWeight: 800,
+                                                color: item.color
+                                            }}>
+                                                {item.count}
+                                            </strong>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        );
                             {filteredPlan.executionOrder.length === 0 ? (
                 <div className={styles.emptyState}>
                     <CheckCircle2 size={48} color="#10b981" style={{ margin: '0 auto 1rem auto', opacity: 0.5 }} />
