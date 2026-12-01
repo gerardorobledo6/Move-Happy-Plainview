@@ -394,58 +394,131 @@ const filteredPlan = useMemo(() => {
             
             </div>
 
-                        <div style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '10px 14px',
-                marginBottom: '20px',
-                boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)'
+                                    </div>
+
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: '260px minmax(0, 1fr)',
+                gap: '20px',
+                alignItems: 'start',
+                width: '100%'
             }}>
+                        
                 <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                    marginBottom: '9px'
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '12px',
+                    padding: '14px',
+                    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',
+                    marginBottom: '20px'
                 }}>
-                    <div>
-                        <div style={{ fontSize: '15px', fontWeight: 700, color: '#1e293b' }}>
-                            Daily Progress
+                    <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: '12px'
+                    }}>
+                        <div>
+                            <div style={{ fontSize: '15px', fontWeight: 800, color: '#1e293b' }}>
+                                Daily Progress
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '3px' }}>
+                                Follow Up Date completion
+                            </div>
                         </div>
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                            Follow Up Date completion
+
+                        <input
+                            type="date"
+                            value={selectedDate}
+                            onChange={(e) => {
+                                setSelectedDate(e.target.value);
+                                setSelectedProcess(null);
+                            }}
+                            style={{
+                                width: '125px',
+                                padding: '6px',
+                                border: '1px solid #cbd5e1',
+                                borderRadius: '7px',
+                                color: '#334155',
+                                fontSize: '11px'
+                            }}
+                        />
+                    </div>
+
+                    <div style={{
+                        padding: '12px',
+                        background: '#f8fafc',
+                        borderRadius: '9px',
+                        marginBottom: '14px'
+                    }}>
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: '8px'
+                        }}>
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
+                                Completed
+                            </span>
+
+                            <strong style={{
+                                fontSize: '25px',
+                                fontWeight: 800,
+                                color: '#16a34a'
+                            }}>
+                                {snapshotLoading || initialCount === null
+                                    ? '—'
+                                    : `${dailyProgress.percentage}%`}
+                            </strong>
+                        </div>
+
+                        <div style={{
+                            height: '9px',
+                            background: '#e2e8f0',
+                            borderRadius: '20px',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                width: `${snapshotLoading ? 0 : dailyProgress.percentage}%`,
+                                height: '100%',
+                                background: 'linear-gradient(90deg, #16a34a, #34d399)',
+                                borderRadius: '20px',
+                                transition: 'width 0.3s ease'
+                            }} />
+                        </div>
+
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            marginTop: '7px',
+                            fontSize: '10px',
+                            color: '#64748b'
+                        }}>
+                            <span>
+                                {snapshotLoading || initialCount === null
+                                    ? 'Loading progress...'
+                                    : `${dailyProgress.completed} completed`}
+                            </span>
+                            <span>
+                                {snapshotLoading || initialCount === null
+                                    ? ''
+                                    : `${dailyProgress.pending} remaining`}
+                            </span>
                         </div>
                     </div>
 
-                    <input
-                        type="date"
-                        value={selectedDate}
-                        onChange={(e) => {
-                            setSelectedDate(e.target.value);
-                            setSelectedProcess(null);
-                        }}
-                        style={{
-                            padding: '6px 9px',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '7px',
-                            color: '#334155',
-                            fontSize: '12px'
-                        }}
-                    />
-                </div>
+                    <div style={{
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        color: '#64748b',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.7px',
+                        marginBottom: '8px'
+                    }}>
+                        Pending by Process
+                    </div>
 
-                                
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
-                    gap: '8px 4px',
-                    marginBottom: '10px'
-                }}>
-                    {processCounts.map(process => {
-                        const isSelected = selectedProcess === process.name;
-
+                    {(() => {
                         const processStyles: Record<string, { color: string; icon: any }> = {
                             'Welcome': { color: '#3B82F6', icon: Sparkles },
                             'Prep': { color: '#6366F1', icon: Calendar },
@@ -459,169 +532,91 @@ const filteredPlan = useMemo(() => {
                             'Del Live': { color: '#475569', icon: Zap }
                         };
 
-                        const config = processStyles[process.name] || {
-                            color: '#64748B',
-                            icon: Circle
-                        };
+                        const indicators = [
+                            ...processCounts.map(process => ({
+                                name: process.name,
+                                count: process.count,
+                                color: processStyles[process.name].color,
+                                icon: processStyles[process.name].icon,
+                                clickable: true
+                            })),
+                            {
+                                name: 'Follow Ups',
+                                count: followUpsCount,
+                                color: '#CA8A04',
+                                icon: Phone,
+                                clickable: false
+                            },
+                            {
+                                name: 'Tasks',
+                                count: tasksPendingCount,
+                                color: '#16A34A',
+                                icon: CheckCircle2,
+                                clickable: false
+                            }
+                        ];
 
-                        const ProcessIcon = config.icon;
-                        const color = config.color;
+                        return indicators.map(item => {
+                            const IndicatorIcon = item.icon;
+                            const isSelected = selectedProcess === item.name;
 
-                        return (
-                            <button
-                                key={process.name}
-                                type="button"
-                                onClick={() => setSelectedProcess(
-                                    prev => prev === process.name ? null : process.name
-                                )}
-                                title={`Filter ${process.name}`}
-                                style={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '3px',
-                                    minWidth: 0,
-                                    padding: '3px 2px',
-                                    border: 'none',
-                                    borderBottom: isSelected
-                                        ? `2px solid ${color}`
-                                        : '2px solid transparent',
-                                    borderRadius: 0,
-                                    background: 'transparent',
-                                    color,
-                                    cursor: 'pointer',
-                                    transition: 'color 0.2s ease'
-                                }}
-                            >
-                                <ProcessIcon size={15} strokeWidth={2.3} />
-                                <span style={{
-                                    fontSize: '10px',
-                                    fontWeight: isSelected ? 700 : 600,
-                                    whiteSpace: 'nowrap'
-                                }}>
-                                    {process.name}
-                                </span>
-                                <strong style={{
-                                    fontSize: '15px',
-                                    fontWeight: 800,
-                                    color,
-                                    lineHeight: 1.1
-                                }}>
-                                    {process.count}
-                                </strong>
-                            </button>
-                        );
-                    })}
+                            return (
+                                <button
+                                    key={item.name}
+                                    type="button"
+                                    disabled={!item.clickable}
+                                    onClick={() => {
+                                        if (item.clickable) {
+                                            setSelectedProcess(prev =>
+                                                prev === item.name ? null : item.name
+                                            );
+                                        }
+                                    }}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        width: '100%',
+                                        gap: '10px',
+                                        padding: '9px 8px',
+                                        marginBottom: '3px',
+                                        border: 'none',
+                                        borderLeft: isSelected
+                                            ? `3px solid ${item.color}`
+                                            : '3px solid transparent',
+                                        borderRadius: '6px',
+                                        background: isSelected ? '#f1f5f9' : 'transparent',
+                                        cursor: item.clickable ? 'pointer' : 'default',
+                                        textAlign: 'left'
+                                    }}
+                                >
+                                    <IndicatorIcon
+                                        size={17}
+                                        color={item.color}
+                                        strokeWidth={2.3}
+                                    />
 
-                    <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '3px',
-                        padding: '3px 2px',
-                        color: '#CA8A04'
-                    }}>
-                        <Phone size={15} strokeWidth={2.3} />
-                        <span style={{
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            whiteSpace: 'nowrap'
-                        }}>
-                            Follow Ups
-                        </span>
-                        <strong style={{
-                            fontSize: '15px',
-                            fontWeight: 800,
-                            color: '#CA8A04',
-                            lineHeight: 1.1
-                        }}>
-                            {followUpsCount}
-                        </strong>
-                    </div>
+                                    <span style={{
+                                        flex: 1,
+                                        fontSize: '12px',
+                                        fontWeight: isSelected ? 800 : 600,
+                                        color: '#475569'
+                                    }}>
+                                        {item.name}
+                                    </span>
 
-                    <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '3px',
-                        padding: '3px 2px',
-                        color: '#16A34A'
-                    }}>
-                        <CheckCircle2 size={15} strokeWidth={2.3} />
-                        <span style={{
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            whiteSpace: 'nowrap'
-                        }}>
-                            Tasks
-                        </span>
-                        <strong style={{
-                            fontSize: '15px',
-                            fontWeight: 800,
-                            color: '#16A34A',
-                            lineHeight: 1.1
-                        }}>
-                            {tasksPendingCount}
-                        </strong>
-                    </div>
+                                    <strong style={{
+                                        fontSize: '14px',
+                                        fontWeight: 800,
+                                        color: item.color
+                                    }}>
+                                        {item.count}
+                                    </strong>
+                                </button>
+                            );
+                        });
+                    })()}
                 </div>
 
-                {snapshotLoading || initialCount === null ? (
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>
-                        Loading daily progress...
-                    </div>
-                ) : (
-                    <>
-                        <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: '6px'
-                        }}>
-                            <div style={{ fontSize: '12px', color: '#475569' }}>
-                                {dailyProgress.completed} of {dailyProgress.initial} completed
-                            </div>
-
-                            <div style={{
-                                fontSize: '21px',
-                                fontWeight: 800,
-                                color: '#16a34a'
-                            }}>
-                                {dailyProgress.percentage}%
-                            </div>
-                        </div>
-
-                        <div style={{
-                            height: '8px',
-                            background: '#e2e8f0',
-                            borderRadius: '20px',
-                            overflow: 'hidden'
-                        }}>
-                            <div style={{
-                                width: `${dailyProgress.percentage}%`,
-                                height: '100%',
-                                background: '#16a34a',
-                                borderRadius: '20px',
-                                transition: 'width 0.3s ease'
-                            }} />
-                        </div>
-
-                        <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            marginTop: '6px',
-                            fontSize: '11px',
-                            color: '#64748b'
-                        }}>
-                            <span>{dailyProgress.pending} remaining</span>
-                            <span>{dailyProgress.initial} starting cards</span>
-                        </div>
-                    </>
-                )}
-            </div>
 
                             {filteredPlan.executionOrder.length === 0 ? (
                 <div className={styles.emptyState}>
@@ -706,8 +701,9 @@ const filteredPlan = useMemo(() => {
                             ))}
                         </div>
                     )}
-                </div>
+                                </div>
             )}
+            </div>
         </div>
     );
 };
