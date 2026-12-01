@@ -436,14 +436,23 @@ const filteredPlan = useMemo(() => {
                     />
                 </div>
 
-                <div style={{
+                                <div style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
-                    gap: '5px',
+                    gap: '8px 4px',
                     marginBottom: '10px'
                 }}>
                     {processCounts.map(process => {
                         const isSelected = selectedProcess === process.name;
+
+                        const ProcessIcon =
+                            process.name === 'Welcome' ? Sparkles :
+                            process.name === 'Prep' ? Calendar :
+                            process.name === 'Premove' ? PlayCircle :
+                            process.name === 'PU Live' ? Phone :
+                            process.name === 'LC' ? CheckCircle2 :
+                            process.name === 'Del Live' ? Zap :
+                            Phone;
 
                         return (
                             <button
@@ -455,74 +464,67 @@ const filteredPlan = useMemo(() => {
                                 title={`Filter ${process.name}`}
                                 style={{
                                     display: 'flex',
+                                    flexDirection: 'column',
                                     alignItems: 'center',
-                                    justifyContent: 'space-between',
+                                    justifyContent: 'center',
                                     gap: '3px',
                                     minWidth: 0,
-                                    padding: '6px 7px',
-                                    border: isSelected ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                                    borderRadius: '6px',
-                                    background: isSelected ? '#eff6ff' : '#f8fafc',
-                                    color: isSelected ? '#1d4ed8' : '#475569',
-                                    cursor: 'pointer',
-                                    fontSize: '10px',
-                                    fontWeight: isSelected ? 700 : 600
+                                    padding: '3px 2px',
+                                    border: 'none',
+                                    borderBottom: isSelected ? '2px solid #2563eb' : '2px solid transparent',
+                                    borderRadius: 0,
+                                    background: 'transparent',
+                                    color: isSelected ? '#2563eb' : '#64748b',
+                                    cursor: 'pointer'
                                 }}
                             >
+                                <ProcessIcon size={14} />
                                 <span style={{
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
+                                    fontSize: '10px',
                                     whiteSpace: 'nowrap'
                                 }}>
                                     {process.name}
                                 </span>
-                                <strong style={{ fontSize: '11px' }}>
+                                <strong style={{
+                                    fontSize: '13px',
+                                    color: isSelected ? '#2563eb' : '#1e293b'
+                                }}>
                                     {process.count}
                                 </strong>
                             </button>
                         );
                     })}
 
-                    <div
-                        title="Pending Follow Ups"
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '3px',
-                            minWidth: 0,
-                            padding: '6px 7px',
-                            border: '1px solid #fed7aa',
-                            borderRadius: '6px',
-                            background: '#fff7ed',
-                            color: '#c2410c',
-                            fontSize: '10px',
-                            fontWeight: 600
-                        }}
-                    >
-                        <span>Follow Ups</span>
-                        <strong style={{ fontSize: '11px' }}>{followUpsCount}</strong>
+                    <div style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '3px',
+                        padding: '3px 2px',
+                        color: '#64748b'
+                    }}>
+                        <Phone size={14} />
+                        <span style={{ fontSize: '10px', whiteSpace: 'nowrap' }}>Follow Ups</span>
+                        <strong style={{ fontSize: '13px', color: '#1e293b' }}>
+                            {followUpsCount}
+                        </strong>
                     </div>
 
-                    <div
-                        title="Pending Tasks"
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '3px',
-                            minWidth: 0,
-                            padding: '6px 7px',
-                            border: '1px solid #c7d2fe',
-                            borderRadius: '6px',
-                            background: '#eef2ff',
-                            color: '#4338ca',
-                            fontSize: '10px',
-                            fontWeight: 600
-                        }}
-                    >
-                        <span>Tasks</span>
-                        <strong style={{ fontSize: '11px' }}>{tasksPendingCount}</strong>
+                    <div style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '3px',
+                        padding: '3px 2px',
+                        color: '#64748b'
+                    }}>
+                        <CheckCircle2 size={14} />
+                        <span style={{ fontSize: '10px', whiteSpace: 'nowrap' }}>Tasks</span>
+                        <strong style={{ fontSize: '13px', color: '#1e293b' }}>
+                            {tasksPendingCount}
+                        </strong>
                     </div>
                 </div>
 
