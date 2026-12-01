@@ -17,7 +17,7 @@ const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, on
 const plan = useExecutionPlanner(lanes, currentUser);
 const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
 const [selectedPriority, setSelectedPriority] = useState<'URGENT' | 'HIGH' | 'NORMAL' | null>(null);
-
+const [selectedProcess, setSelectedProcess] = useState<string | null>(null);
 const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
     const year = now.getFullYear();
@@ -113,23 +113,138 @@ const dailyProgress = useMemo(() => {
         percentage
     };
 }, [initialCount, initialCardIds, lanes, selectedDate]);
+const processCounts = useMemo(() => {
+    const processNames = [
+        'Welcome',
+        'Prep',
+        'Premove',
+        'PU Live',
+        'FU1',
+        'FU2',
+        'FU3',
+        'LC',
+        'FU4',
+        'Del Live'
+    ];
 
-const filteredPlan = useMemo(() => ({
-    ...plan,
-    executionOrder: plan.executionOrder.filter(card =>
-        card.plannedFinish?.slice(0, 10) === selectedDate
-    ),
-    urgent: plan.urgent.filter(card =>
-        card.plannedFinish?.slice(0, 10) === selectedDate
-    ),
-    high: plan.high.filter(card =>
-        card.plannedFinish?.slice(0, 10) === selectedDate
-    ),
-    normal: plan.normal.filter(card =>
-        card.plannedFinish?.slice(0, 10) === selectedDate
-    )
-}), [plan, selectedDate]);
+    return processNames.map(name => {
+        const matchingLane = lanes.find(
+            lane => lane.title.trim().toLowerCase() === name.toLowerCase()
+        );
 
+        const count = matchingLane
+            ? matchingLane.cards.filter(card =>
+                card.assignedUsers?.some(user => user.id === currentUser.id) &&
+                card.plannedFinish?.slice(0, 10) === selectedDate
+            ).length
+            : 0;
+
+        return { name, count };
+    });
+}, [lanes, currentUser.id, selectedDate]);
+const followUpsCount = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return lanes.reduce((total, lane) => {
+        if (lane.title.trim().toLowerCase() === 'del live') {
+            return total;
+        }
+
+        const pendingFollowUps = lane.cards.filter(card => {
+            if (!card.pickupDate || card.resolvedAt) return false;
+
+            const isAssigned = card.assignedUsers?.some(
+                user => user.id === currentUser.id
+            );
+
+            if (!isAssigned) return false;
+
+            let baseDate = new Date(card.pickupDate);
+
+            if (card.followUp?.lastFollowUpDate) {
+                baseDate = new Date(card.followUp.lastFollowUpDate);
+            } else if (card.comments?.length) {
+                const followUpComments = card.comments
+                    .filter(comment =>
+                        comment.content.startsWith('✅ Follow-up completed')
+                    )
+                    .sort((a, b) =>
+                        new Date(b.createdAt).getTime() -
+                        new Date(a.createdAt).getTime()
+                    );
+
+                if (followUpComments.length > 0) {
+                    const latestComment = followUpComments[0];
+                    const parts = latestComment.content.split(': ');
+
+                    if (parts.length > 1 && /^\d{4}-\d{2}-\d{2}$/.test(parts[1])) {
+                        const [year, month, day] = parts[1].split('-').map(Number);
+                        baseDate = new Date(year, month - 1, day);
+                    } else {
+                        baseDate = new Date(latestComment.createdAt);
+                    }
+                }
+            }
+
+            baseDate.setHours(0, 0, 0, 0);
+
+            const daysSinceFollowUp = Math.floor(
+                (today.getTime() - baseDate.getTime()) /
+                (1000 * 60 * 60 * 24)
+            );
+
+            return daysSinceFollowUp >= 7;
+        });
+
+        return total + pendingFollowUps.length;
+    }, 0);
+}, [lanes, currentUser.id]);
+const [allTasks, setAllTasks] = useState<any[]>([]);
+
+useEffect(() => {
+    const fetchTasks = async () => {
+        try {
+            const response = await client.get('/tasks');
+
+            if (Array.isArray(response.data)) {
+                setAllTasks(response.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch pending tasks:', error);
+        }
+    };
+
+    fetchTasks();
+}, []);
+
+const tasksPendingCount = useMemo(() => {
+    return allTasks.filter(task =>
+        task.assigneeId === currentUser.id &&
+        task.status === 'Pending'
+    ).length;
+}, [allTasks, currentUser.id]);
+const filteredPlan = useMemo(() => {
+    const dateCards = plan.executionOrder.filter(card =>
+        card.plannedFinish?.slice(0, 10) === selectedDate
+    );
+
+    const processCards = selectedProcess
+        ? dateCards.filter(card =>
+            card.columnName.trim().toLowerCase() === selectedProcess.toLowerCase()
+        )
+        : dateCards;
+
+    const visibleIds = new Set(processCards.map(card => card.id));
+
+    return {
+        ...plan,
+        executionOrder: processCards,
+        urgent: plan.urgent.filter(card => visibleIds.has(card.id)),
+        high: plan.high.filter(card => visibleIds.has(card.id)),
+        normal: plan.normal.filter(card => visibleIds.has(card.id))
+    };
+}, [plan, selectedDate, selectedProcess]);
 
     const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -279,11 +394,11 @@ const filteredPlan = useMemo(() => ({
             
             </div>
 
-            <div style={{
+                        <div style={{
                 background: '#ffffff',
                 border: '1px solid #e2e8f0',
                 borderRadius: '12px',
-                padding: '18px 22px',
+                padding: '10px 14px',
                 marginBottom: '20px',
                 boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)'
             }}>
@@ -292,14 +407,14 @@ const filteredPlan = useMemo(() => ({
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     flexWrap: 'wrap',
-                    gap: '14px',
-                    marginBottom: '16px'
+                    gap: '8px',
+                    marginBottom: '9px'
                 }}>
                     <div>
                         <div style={{ fontSize: '15px', fontWeight: 700, color: '#1e293b' }}>
                             Daily Progress
                         </div>
-                        <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
                             Follow Up Date completion
                         </div>
                     </div>
@@ -307,19 +422,112 @@ const filteredPlan = useMemo(() => ({
                     <input
                         type="date"
                         value={selectedDate}
-                        onChange={(e) => setSelectedDate(e.target.value)}
+                        onChange={(e) => {
+                            setSelectedDate(e.target.value);
+                            setSelectedProcess(null);
+                        }}
                         style={{
-                            padding: '8px 12px',
+                            padding: '6px 9px',
                             border: '1px solid #cbd5e1',
-                            borderRadius: '8px',
+                            borderRadius: '7px',
                             color: '#334155',
-                            fontSize: '13px'
+                            fontSize: '12px'
                         }}
                     />
                 </div>
 
+                <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+                    gap: '5px',
+                    marginBottom: '10px'
+                }}>
+                    {processCounts.map(process => {
+                        const isSelected = selectedProcess === process.name;
+
+                        return (
+                            <button
+                                key={process.name}
+                                type="button"
+                                onClick={() => setSelectedProcess(
+                                    prev => prev === process.name ? null : process.name
+                                )}
+                                title={`Filter ${process.name}`}
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '3px',
+                                    minWidth: 0,
+                                    padding: '6px 7px',
+                                    border: isSelected ? '1px solid #2563eb' : '1px solid #e2e8f0',
+                                    borderRadius: '6px',
+                                    background: isSelected ? '#eff6ff' : '#f8fafc',
+                                    color: isSelected ? '#1d4ed8' : '#475569',
+                                    cursor: 'pointer',
+                                    fontSize: '10px',
+                                    fontWeight: isSelected ? 700 : 600
+                                }}
+                            >
+                                <span style={{
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap'
+                                }}>
+                                    {process.name}
+                                </span>
+                                <strong style={{ fontSize: '11px' }}>
+                                    {process.count}
+                                </strong>
+                            </button>
+                        );
+                    })}
+
+                    <div
+                        title="Pending Follow Ups"
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '3px',
+                            minWidth: 0,
+                            padding: '6px 7px',
+                            border: '1px solid #fed7aa',
+                            borderRadius: '6px',
+                            background: '#fff7ed',
+                            color: '#c2410c',
+                            fontSize: '10px',
+                            fontWeight: 600
+                        }}
+                    >
+                        <span>Follow Ups</span>
+                        <strong style={{ fontSize: '11px' }}>{followUpsCount}</strong>
+                    </div>
+
+                    <div
+                        title="Pending Tasks"
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '3px',
+                            minWidth: 0,
+                            padding: '6px 7px',
+                            border: '1px solid #c7d2fe',
+                            borderRadius: '6px',
+                            background: '#eef2ff',
+                            color: '#4338ca',
+                            fontSize: '10px',
+                            fontWeight: 600
+                        }}
+                    >
+                        <span>Tasks</span>
+                        <strong style={{ fontSize: '11px' }}>{tasksPendingCount}</strong>
+                    </div>
+                </div>
+
                 {snapshotLoading || initialCount === null ? (
-                    <div style={{ fontSize: '13px', color: '#64748b' }}>
+                    <div style={{ fontSize: '12px', color: '#64748b' }}>
                         Loading daily progress...
                     </div>
                 ) : (
@@ -328,14 +536,14 @@ const filteredPlan = useMemo(() => ({
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            marginBottom: '9px'
+                            marginBottom: '6px'
                         }}>
-                            <div style={{ fontSize: '13px', color: '#475569' }}>
+                            <div style={{ fontSize: '12px', color: '#475569' }}>
                                 {dailyProgress.completed} of {dailyProgress.initial} completed
                             </div>
 
                             <div style={{
-                                fontSize: '25px',
+                                fontSize: '21px',
                                 fontWeight: 800,
                                 color: '#16a34a'
                             }}>
@@ -344,7 +552,7 @@ const filteredPlan = useMemo(() => ({
                         </div>
 
                         <div style={{
-                            height: '10px',
+                            height: '8px',
                             background: '#e2e8f0',
                             borderRadius: '20px',
                             overflow: 'hidden'
@@ -361,8 +569,8 @@ const filteredPlan = useMemo(() => ({
                         <div style={{
                             display: 'flex',
                             justifyContent: 'space-between',
-                            marginTop: '10px',
-                            fontSize: '12px',
+                            marginTop: '6px',
+                            fontSize: '11px',
                             color: '#64748b'
                         }}>
                             <span>{dailyProgress.pending} remaining</span>
@@ -372,8 +580,7 @@ const filteredPlan = useMemo(() => ({
                 )}
             </div>
 
-            {filteredPlan.executionOrder.length === 0 ? (
-
+                            {filteredPlan.executionOrder.length === 0 ? (
                 <div className={styles.emptyState}>
                     <CheckCircle2 size={48} color="#10b981" style={{ margin: '0 auto 1rem auto', opacity: 0.5 }} />
                     <h2>You're all caught up!</h2>
