@@ -436,7 +436,8 @@ const filteredPlan = useMemo(() => {
                     />
                 </div>
 
-                                <div style={{
+                                
+                <div style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
                     gap: '8px 4px',
@@ -445,14 +446,26 @@ const filteredPlan = useMemo(() => {
                     {processCounts.map(process => {
                         const isSelected = selectedProcess === process.name;
 
-                        const ProcessIcon =
-                            process.name === 'Welcome' ? Sparkles :
-                            process.name === 'Prep' ? Calendar :
-                            process.name === 'Premove' ? PlayCircle :
-                            process.name === 'PU Live' ? Phone :
-                            process.name === 'LC' ? CheckCircle2 :
-                            process.name === 'Del Live' ? Zap :
-                            Phone;
+                        const processStyles: Record<string, { color: string; icon: any }> = {
+                            'Welcome': { color: '#3B82F6', icon: Sparkles },
+                            'Prep': { color: '#6366F1', icon: Calendar },
+                            'Premove': { color: '#8B5CF6', icon: PlayCircle },
+                            'PU Live': { color: '#0891B2', icon: Phone },
+                            'FU1': { color: '#D97706', icon: Phone },
+                            'FU2': { color: '#EA580C', icon: Phone },
+                            'FU3': { color: '#E11D48', icon: Phone },
+                            'LC': { color: '#059669', icon: CheckCircle2 },
+                            'FU4': { color: '#0D9488', icon: Phone },
+                            'Del Live': { color: '#475569', icon: Zap }
+                        };
+
+                        const config = processStyles[process.name] || {
+                            color: '#64748B',
+                            icon: Circle
+                        };
+
+                        const ProcessIcon = config.icon;
+                        const color = config.color;
 
                         return (
                             <button
@@ -471,23 +484,29 @@ const filteredPlan = useMemo(() => {
                                     minWidth: 0,
                                     padding: '3px 2px',
                                     border: 'none',
-                                    borderBottom: isSelected ? '2px solid #2563eb' : '2px solid transparent',
+                                    borderBottom: isSelected
+                                        ? `2px solid ${color}`
+                                        : '2px solid transparent',
                                     borderRadius: 0,
                                     background: 'transparent',
-                                    color: isSelected ? '#2563eb' : '#64748b',
-                                    cursor: 'pointer'
+                                    color,
+                                    cursor: 'pointer',
+                                    transition: 'color 0.2s ease'
                                 }}
                             >
-                                <ProcessIcon size={14} />
+                                <ProcessIcon size={15} strokeWidth={2.3} />
                                 <span style={{
                                     fontSize: '10px',
+                                    fontWeight: isSelected ? 700 : 600,
                                     whiteSpace: 'nowrap'
                                 }}>
                                     {process.name}
                                 </span>
                                 <strong style={{
-                                    fontSize: '13px',
-                                    color: isSelected ? '#2563eb' : '#1e293b'
+                                    fontSize: '15px',
+                                    fontWeight: 800,
+                                    color,
+                                    lineHeight: 1.1
                                 }}>
                                     {process.count}
                                 </strong>
@@ -502,11 +521,22 @@ const filteredPlan = useMemo(() => {
                         justifyContent: 'center',
                         gap: '3px',
                         padding: '3px 2px',
-                        color: '#64748b'
+                        color: '#CA8A04'
                     }}>
-                        <Phone size={14} />
-                        <span style={{ fontSize: '10px', whiteSpace: 'nowrap' }}>Follow Ups</span>
-                        <strong style={{ fontSize: '13px', color: '#1e293b' }}>
+                        <Phone size={15} strokeWidth={2.3} />
+                        <span style={{
+                            fontSize: '10px',
+                            fontWeight: 600,
+                            whiteSpace: 'nowrap'
+                        }}>
+                            Follow Ups
+                        </span>
+                        <strong style={{
+                            fontSize: '15px',
+                            fontWeight: 800,
+                            color: '#CA8A04',
+                            lineHeight: 1.1
+                        }}>
                             {followUpsCount}
                         </strong>
                     </div>
@@ -518,11 +548,22 @@ const filteredPlan = useMemo(() => {
                         justifyContent: 'center',
                         gap: '3px',
                         padding: '3px 2px',
-                        color: '#64748b'
+                        color: '#16A34A'
                     }}>
-                        <CheckCircle2 size={14} />
-                        <span style={{ fontSize: '10px', whiteSpace: 'nowrap' }}>Tasks</span>
-                        <strong style={{ fontSize: '13px', color: '#1e293b' }}>
+                        <CheckCircle2 size={15} strokeWidth={2.3} />
+                        <span style={{
+                            fontSize: '10px',
+                            fontWeight: 600,
+                            whiteSpace: 'nowrap'
+                        }}>
+                            Tasks
+                        </span>
+                        <strong style={{
+                            fontSize: '15px',
+                            fontWeight: 800,
+                            color: '#16A34A',
+                            lineHeight: 1.1
+                        }}>
                             {tasksPendingCount}
                         </strong>
                     </div>
