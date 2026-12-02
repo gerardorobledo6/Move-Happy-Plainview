@@ -347,50 +347,56 @@ const filteredPlan = useMemo(() => {
     return (
         <div className={styles.container}>
             <div className={styles.header}>
-                <div className={styles.titleArea}>
-                    <button onClick={onBack} className={`${styles.backBtn} btn btn-outline`}>← Back to Dashboard</button>
-                    <div className={styles.titleContent}>
-                        <div className={styles.date}>{today}</div>
-                        <h1>Daily Focus Agenda</h1>
-                    </div>
+    <div className={styles.titleArea}>
+        <button onClick={onBack} className={`${styles.backBtn} btn btn-outline`}>
+            ← Back to Dashboard
+        </button>
+
+        <div className={styles.titleContent}>
+            <div className={styles.date}>{today}</div>
+            <h1>Daily Focus Agenda</h1>
+        </div>
+
+        <div className={styles.metricsRow}>
+            <div className={styles.miniStats}>
+                <div
+                    className={`${styles.statItem} ${styles.urgent} ${selectedPriority === 'URGENT' ? styles.active : (selectedPriority !== null ? styles.muted : '')}`}
+                    title="Urgent Tasks"
+                    onClick={() => handlePriorityToggle('URGENT')}
+                >
+                    <Flame size={14} />
+                    <span>{filteredPlan.urgent.length} Urgent</span>
                 </div>
 
-                <div className={styles.metricsRow}>
-                    <div className={styles.miniStats}>
-                        <div 
-                            className={`${styles.statItem} ${styles.urgent} ${selectedPriority === 'URGENT' ? styles.active : (selectedPriority !== null ? styles.muted : '')}`} 
-                            title="Urgent Tasks"
-                            onClick={() => handlePriorityToggle('URGENT')}
-                        >
-                            <Flame size={14} />
-                            <span>{filteredPlan.urgent.length} Urgent</span>
-                        </div>
-                        <div 
-                            className={`${styles.statItem} ${styles.high} ${selectedPriority === 'HIGH' ? styles.active : (selectedPriority !== null ? styles.muted : '')}`} 
-                            title="High Priority"
-                            onClick={() => handlePriorityToggle('HIGH')}
-                        >
-                            <AlertTriangle size={14} />
-                            <span>{filteredPlan.high.length} High</span>
-                        </div>
-                        <div 
-                            className={`${styles.statItem} ${styles.normal} ${selectedPriority === 'NORMAL' ? styles.active : (selectedPriority !== null ? styles.muted : '')}`} 
-                            title="Normal Priority"
-                            onClick={() => handlePriorityToggle('NORMAL')}
-                        >
-                            <CheckCircle2 size={14} />
-                            <span>{filteredPlan.normal.length} Normal</span>
-                        </div>
-                        <div 
-                            className={`${styles.statItem} ${styles.total} ${selectedPriority === null ? styles.active : styles.muted}`} 
-                            title="Total Tasks Today"
-                            onClick={() => setSelectedPriority(null)}
-                        >
-                            <Clock size={14} />
-                            <span>{filteredPlan.executionOrder.length} Total</span>
-                        </div>
-                    </div>
+                <div
+                    className={`${styles.statItem} ${styles.high} ${selectedPriority === 'HIGH' ? styles.active : (selectedPriority !== null ? styles.muted : '')}`}
+                    title="High Priority"
+                    onClick={() => handlePriorityToggle('HIGH')}
+                >
+                    <AlertTriangle size={14} />
+                    <span>{filteredPlan.high.length} High</span>
                 </div>
+
+                <div
+                    className={`${styles.statItem} ${styles.normal} ${selectedPriority === 'NORMAL' ? styles.active : (selectedPriority !== null ? styles.muted : '')}`}
+                    title="Normal Priority"
+                    onClick={() => handlePriorityToggle('NORMAL')}
+                >
+                    <CheckCircle2 size={14} />
+                    <span>{filteredPlan.normal.length} Normal</span>
+                </div>
+
+                <div
+                    className={`${styles.statItem} ${styles.total} ${selectedPriority === null ? styles.active : styles.muted}`}
+                    title="Total Tasks Today"
+                    onClick={() => setSelectedPriority(null)}
+                >
+                    <Clock size={14} />
+                    <span>{filteredPlan.executionOrder.length} Total</span>
+                </div>
+            </div>
+        </div>
+    </div>
             
                         </div>
 
