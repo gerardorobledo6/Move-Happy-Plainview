@@ -69,6 +69,7 @@ export const createTask = async (req: Request, res: Response): Promise<void> => 
     }
 };
 
+
 export const updateTask = async (req: Request, res: Response): Promise<void> => {
     try {
         const taskId = String(req.params.id);
@@ -79,9 +80,23 @@ export const updateTask = async (req: Request, res: Response): Promise<void> => 
             return;
         }
 
+        const existingTask = await prisma.task.findUnique({
+            where: { id: taskId }
+        });
+
+        if (!existingTask) {
+            res.status(404).json({ error: 'Task not found' });
+            return;
+        }
+
         const task = await prisma.task.update({
             where: { id: taskId },
-            data: { status },
+            data: {
+                status,
+                completedAt: status === 'Done'
+                    ? (existingTask.completedAt || new Date())
+                    : null
+            },
             include: {
                 assignee: {
                     select: { id: true, name: true, email: true }

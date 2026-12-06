@@ -106,11 +106,20 @@ const handleStatusChange = async (taskId: string, newStatus: string) => {
     }
 };
 
-    const getDaysOpen = (createdAt: string) => {
+    
+const getDaysOpen = (
+        createdAt: string,
+        status: string,
+        completedAt?: string | null,
+        updatedAt?: string
+    ) => {
         if (!createdAt) return 0;
 
         const createdDate = new Date(createdAt);
-        const today = new Date();
+
+        const endDate = status === 'Done'
+            ? new Date(completedAt || updatedAt || createdAt)
+            : new Date();
 
         const createdDay = Date.UTC(
             createdDate.getFullYear(),
@@ -118,14 +127,15 @@ const handleStatusChange = async (taskId: string, newStatus: string) => {
             createdDate.getDate()
         );
 
-        const todayDay = Date.UTC(
-            today.getFullYear(),
-            today.getMonth(),
-            today.getDate()
+        const endDay = Date.UTC(
+            endDate.getFullYear(),
+            endDate.getMonth(),
+            endDate.getDate()
         );
 
-        return Math.max(0, Math.floor((todayDay - createdDay) / 86400000));
+        return Math.max(0, Math.floor((endDay - createdDay) / 86400000));
     };
+
     const activeTaskCounts = tasks.reduce((acc, t) => {
         if (t.status !== 'Done') {
             acc[t.assigneeId] = (acc[t.assigneeId] || 0) + 1;
@@ -486,7 +496,7 @@ const handleStatusChange = async (taskId: string, newStatus: string) => {
                                 {currentTasks.length > 0 ? currentTasks.map(task => (
                                     <tr key={task.id}>
                                         <td>{new Date(task.createdAt).toLocaleDateString()}</td>
-                                        <td>{getDaysOpen(task.createdAt)}</td>
+                                        <td>{getDaysOpen(task.createdAt, task.status, task.completedAt, task.updatedAt)}</td>
 <td>{task.orderNumber || '—'}</td>
                                         <td>
                                             <div className={styles.assignee}>

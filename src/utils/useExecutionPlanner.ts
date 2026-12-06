@@ -61,79 +61,101 @@ export const useExecutionPlanner = (lanes: Lane[], currentUser: User | null): Da
                 let aiUrgencyExplanation = "Normal priority based on standard workflow rules";
                 const now = new Date();
 
-                if (titleLower.includes('welcome') && card.plannedStart) {
-                    const start = new Date(card.plannedStart);
-                    const days = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-                    timeContext = `${Math.abs(days)} days ${days >= 0 ? 'since start' : 'until start'}`;
-                    
-                    if (days <= 2) {
-                        workflowStatusLabel = "Pending Welcome";
-                        aiUrgencyExplanation = "Recently assigned — within expected start window";
-                    } else if (days <= 5) {
-                        workflowStatusLabel = "Delayed Welcome";
-                        aiUrgencyExplanation = "Task is aging in Welcome stage — approaching delay threshold";
-                    } else {
-                        workflowStatusLabel = "Overdue Welcome";
-                        aiUrgencyExplanation = "Task is overdue in Welcome stage — exceeds allowed start window";
-                    }
-                    
-                    score = start.getTime();
-                } else if (titleLower.includes('prep') && card.pickupDate) {
+                                if (
+                    (titleLower.includes('welcome') ||
+                     titleLower.includes('prep') ||
+                     titleLower.includes('premove') ||
+                     titleLower.includes('pu live') ||
+                     titleLower.includes('pulive')) &&
+                    card.pickupDate
+                ) {
                     const pickup = new Date(card.pickupDate);
-                    const days = Math.floor((pickup.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-                    timeContext = `${Math.abs(days)} days ${days >= 0 ? 'until pickup' : 'since pickup'}`;
-                    
-                    if (days >= 8) {
-                        workflowStatusLabel = "Pending Prep";
-                        aiUrgencyExplanation = "On track — within preparation window";
-                    } else if (days >= 5) {
-                        workflowStatusLabel = "Active Prep";
-                        aiUrgencyExplanation = "Preparation time is decreasing — action required soon";
+                    const today = new Date();
+
+                    const todayCalendar = new Date(
+                        today.getFullYear(),
+                        today.getMonth(),
+                        today.getDate()
+                    );
+
+                    const pickupCalendar = new Date(
+                        pickup.getFullYear(),
+                        pickup.getMonth(),
+                        pickup.getDate()
+                    );
+
+                    const daysUntilPickup = Math.round(
+                        (pickupCalendar.getTime() - todayCalendar.getTime()) / 86400000
+                    );
+
+                    const daysAfterPickup = -daysUntilPickup;
+
+                    timeContext = daysUntilPickup >= 0
+                        ? `${daysUntilPickup} days until pickup`
+                        : `${daysAfterPickup} days since pickup`;
+
+                    if (titleLower.includes('welcome')) {
+                        if (daysUntilPickup >= 15) {
+                            workflowStatusLabel = "Pending Welcome";
+                            aiUrgencyExplanation = "On track — more than 14 days before pickup";
+                        } else if (daysUntilPickup >= 13) {
+                            workflowStatusLabel = "High Priority Welcome";
+                            aiUrgencyExplanation = "Welcome deadline approaching — 14 to 13 days before pickup";
+                        } else {
+                            workflowStatusLabel = "Urgent Welcome";
+                            aiUrgencyExplanation = "Welcome must be completed before the 10-day pickup window";
+                        }
+
+                    } else if (titleLower.includes('prep')) {
+                        if (daysUntilPickup >= 8 && daysUntilPickup <= 10) {
+                            workflowStatusLabel = "Pending Prep";
+                            aiUrgencyExplanation = "Normal preparation window — 10 to 8 days before pickup";
+                        } else if (daysUntilPickup >= 6 && daysUntilPickup <= 7) {
+                            workflowStatusLabel = "High Priority Prep";
+                            aiUrgencyExplanation = "Preparation deadline approaching — 7 to 6 days before pickup";
+                        } else {
+                            workflowStatusLabel = "Urgent Prep";
+                            aiUrgencyExplanation = "Preparation is urgent — 5 days or less before pickup";
+                        }
+
+                    } else if (titleLower.includes('premove')) {
+                        if (daysUntilPickup === 3) {
+                            workflowStatusLabel = "Pending Premove";
+                            aiUrgencyExplanation = "Normal Premove window — 3 days before pickup";
+                        } else if (daysUntilPickup === 2) {
+                            workflowStatusLabel = "High Priority Premove";
+                            aiUrgencyExplanation = "Premove deadline approaching — 2 days before pickup";
+                        } else {
+                            workflowStatusLabel = "Urgent Premove";
+                            aiUrgencyExplanation = "Premove is urgent — 1 day or less before pickup";
+                        }
+
                     } else {
-                        workflowStatusLabel = "Urgent Prep";
-                        aiUrgencyExplanation = "Risk of missing pickup preparation deadline";
-                    }
-                    
-                    score = pickup.getTime();
-                } else if (titleLower.includes('premove') && card.pickupDate) {
-                    const pickup = new Date(card.pickupDate);
-                    const days = Math.floor((pickup.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-                    timeContext = `${Math.abs(days)} days ${days >= 0 ? 'until pickup' : 'since pickup'}`;
-                    
-                    if (days >= 2) {
-                        workflowStatusLabel = "Pending Premove";
-                        aiUrgencyExplanation = "Final logistics preparation window";
-                    } else {
-                        workflowStatusLabel = "Urgent Premove";
-                        aiUrgencyExplanation = "Critical pre-move stage — immediate action required";
-                    }
-                    
-                    score = pickup.getTime();
-                } else if (titleLower.includes('pu live') || titleLower.includes('pulive')) {
-                    if (card.pickupDate) {
-                        const pickup = new Date(card.pickupDate);
-                        const days = Math.floor((now.getTime() - pickup.getTime()) / (1000 * 60 * 60 * 24));
-                        timeContext = `${Math.abs(days)} days ${days >= 0 ? 'since pickup' : 'until pickup'}`;
-                        
-                        if (days <= 2) {
+                        if (daysAfterPickup >= 0 && daysAfterPickup <= 3) {
                             workflowStatusLabel = "Pending PU Live";
-                            aiUrgencyExplanation = "Post-pickup processing in progress";
-                        } else if (days <= 5) {
+                            aiUrgencyExplanation = "Normal post-pickup processing window — days 0 to 3";
+                        } else if (daysAfterPickup >= 4 && daysAfterPickup <= 5) {
                             workflowStatusLabel = "Delayed PU Live";
-                            aiUrgencyExplanation = "Delayed completion of post-pickup workflow";
+                            aiUrgencyExplanation = "High priority — days 4 to 5 after pickup";
+                        } else if (daysAfterPickup >= 6 && daysAfterPickup <= 7) {
+                            workflowStatusLabel = "Overdue PU Live";
+                            aiUrgencyExplanation = "Urgent — days 6 to 7 after pickup";
+                        } else if (daysAfterPickup < 0) {
+                            workflowStatusLabel = "Pending PU Live";
+                            aiUrgencyExplanation = "Pickup day has not arrived yet";
                         } else {
                             workflowStatusLabel = "Overdue PU Live";
-                            aiUrgencyExplanation = "Overdue post-pickup closure — needs immediate attention";
+                            aiUrgencyExplanation = "Pickup Live is beyond its 7-day workflow window";
                         }
-                        
-                        score = pickup.getTime();
                     }
+
+                    score = pickupCalendar.getTime();
+
                 } else {
                     if (card.pickupDate) score = new Date(card.pickupDate).getTime();
                     else if (card.plannedStart) score = new Date(card.plannedStart).getTime();
                     else score = Date.now() + 10000000000;
                 }
-
                 // If task is blocked, it shouldn't be executed immediately, lower priority score artificially
                 if (card.status === 'Blocked') {
                     score += 10000000000;

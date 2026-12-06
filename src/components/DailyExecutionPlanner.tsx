@@ -252,97 +252,149 @@ const filteredPlan = useMemo(() => {
         setSelectedPriority(prev => prev === priority ? null : priority);
     };
 
-    const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void; focused: boolean; onFocus: (id: string) => void }> = ({ card, onResolve, focused, onFocus }) => {
-        const [isResolving, setIsResolving] = useState(false);
+    
 
-        const handleResolve = (e: React.MouseEvent) => {
-            e.stopPropagation();
-            if (isResolving) return;
-            setIsResolving(true);
-            setTimeout(() => {
-                onResolve(card.id);
-            }, 300);
-        };
 
-        return (
-            <div 
-                className={`${styles.agendaCard} ${focused ? styles.focused : ''}`}
-                onClick={() => onFocus(card.id)}
-            >
-                <div className={styles.cardLeft}>
-                    <div className={styles.cardIcon}>
-                        {focused ? <PlayCircle size={20} /> : <Circle size={20} />}
-                    </div>
-                    <div className={styles.cardInfo}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <div className={styles.cardTitle}>{card.title}</div>
-                            {card.riskForecast && card.riskForecast.riskLevel !== 'low' && (
-                                <div 
-                                    className={`${styles.riskBadge} ${styles[card.riskForecast.riskLevel]}`}
-                                    title={card.riskForecast.explanation}
-                                >
-                                    <ShieldAlert size={12} />
-                                    <span>Risk: {card.riskForecast.riskLevel}</span>
-                                </div>
-                            )}
-                        </div>
-                        <div className={styles.workflowContext}>
-                            <span className={styles.workflowColumn}>Column: {card.columnName}</span>
-                            <span className={styles.workflowDivider}>•</span>
-                            <span className={styles.workflowLabel}>{card.workflowStatusLabel}</span>
-                            <span className={styles.workflowDivider}>•</span>
-                            <span className={styles.workflowTime}>{card.timeContext}</span>
-                        </div>
-                        <div className={styles.aiExplanation}>
-                            <Sparkles size={12} className={styles.aiIcon} />
-                            {card.aiUrgencyExplanation}
-                        </div>
-                    </div>
-                </div>
-                
-                <div className={styles.cardRight}>
-                    {card.orderNumber && (
-                        <div className={styles.orderNumber}>
-                            #{card.orderNumber}
-                        </div>
-                    )}
-                    
-                    {card.status === 'Blocked' && (
-                        <div className={`${styles.statusIndicator} ${styles.blocked}`}>
-                            <AlertCircle size={14} /> Blocked
-                        </div>
-                    )}
-                    
-                    {card.pickupDate && (
-                        <div className={styles.dateBadge}>
-                            <Calendar size={12} />
-                            <span>{new Date(card.pickupDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                        </div>
-                    )}
+const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void; focused: boolean; onFocus: (id: string) => void }> = ({ card, onResolve, focused, onFocus }) => {
+    const [isResolving, setIsResolving] = useState(false);
 
-                    <div className={styles.dateBadge}>
-                        <Clock size={12} />
-                        <span>{card.estimatedHours}h</span>
-                    </div>
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-                    <div className={`${styles.priorityBadge} ${styles[card.dynamicPriority.toLowerCase()]}`}>
-                        {card.dynamicPriority}
-                    </div>
+    const pickup = card.pickupDate
+        ? new Date(`${card.pickupDate.slice(0, 10)}T00:00:00`)
+        : null;
 
-                    <button 
-                        className={`${styles.resolveBtn} ${isResolving ? styles.resolved : ''} btn`}
-                        onClick={handleResolve}
-                    >
-                        {isResolving ? (
-                            <><CheckCircle2 size={14} /> Resolved</>
-                        ) : (
-                            <><Circle size={14} /> Pending</>
-                        )}
-                    </button>
-                </div>
-            </div>
-        );
+    const daysUntilPickup = pickup
+        ? Math.round((pickup.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+        : null;
+
+    const deadlineText = daysUntilPickup === null
+        ? 'NO PICKUP DATE'
+        : daysUntilPickup < 0
+            ? `${Math.abs(daysUntilPickup)} DAYS OVERDUE`
+            : daysUntilPickup === 0
+                ? 'PICKUP TODAY'
+                : `${daysUntilPickup} DAYS LEFT`;
+
+    const deadlineColor = daysUntilPickup === null
+        ? '#64748b'
+        : daysUntilPickup <= 0
+            ? '#dc2626'
+            : daysUntilPickup <= 2
+                ? '#d97706'
+                : '#475569';
+
+    const handleResolve = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (isResolving) return;
+
+        setIsResolving(true);
+        setTimeout(() => onResolve(card.id), 300);
     };
+
+    return (
+        <div
+            className={`${styles.agendaCard} ${focused ? styles.focused : ''}`}
+            onClick={() => onFocus(card.id)}
+            style={{
+                display: 'grid',
+                gridTemplateColumns: 'minmax(150px, 1.5fr) 120px 100px 150px 130px 75px 90px',
+                gap: '10px',
+                alignItems: 'center',
+                width: '100%',
+                minWidth: 0,
+                padding: '9px 12px',
+                minHeight: '52px',
+                marginBottom: '5px',
+                borderRadius: '8px',
+                background: focused ? '#f0f7ff' : '#ffffff',
+                border: focused ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                boxSizing: 'border-box',
+                cursor: 'pointer',
+                overflowX: 'auto'
+            }}
+        >
+            <strong style={{
+                fontSize: '12px',
+                color: '#1e293b',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+            }}>
+                {card.title}
+            </strong>
+
+            <span style={{
+                fontSize: '11px',
+                color: '#2563eb',
+                fontWeight: 700,
+                whiteSpace: 'nowrap'
+            }}>
+                #{card.orderNumber || 'N/A'}
+            </span>
+
+            <span style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '11px',
+                color: '#64748b',
+                whiteSpace: 'nowrap'
+            }}>
+                <Calendar size={12} />
+                {pickup
+                    ? pickup.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                    : 'No pickup'}
+            </span>
+
+            <span style={{
+                background: '#eff6ff',
+                color: '#1d4ed8',
+                padding: '5px 8px',
+                borderRadius: '5px',
+                fontSize: '10px',
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+            }}>
+                {card.workflowStatusLabel}
+            </span>
+
+            <span style={{
+                color: deadlineColor,
+                fontSize: '11px',
+                fontWeight: 800,
+                whiteSpace: 'nowrap'
+            }}>
+                {deadlineText}
+            </span>
+
+            <span className={`${styles.priorityBadge} ${styles[card.dynamicPriority.toLowerCase()]}`}>
+                {card.dynamicPriority}
+            </span>
+
+            <button
+                className={`${styles.resolveBtn} ${isResolving ? styles.resolved : ''} btn`}
+                onClick={handleResolve}
+                style={{
+                    padding: '6px 9px',
+                    fontSize: '10px',
+                    whiteSpace: 'nowrap'
+                }}
+            >
+                {isResolving ? (
+                    <><CheckCircle2 size={13} /> Done</>
+                ) : (
+                    <><Circle size={13} /> Pending</>
+                )}
+            </button>
+        </div>
+    );
+};
+
+
 
     return (
         <div className={styles.container}>
@@ -642,11 +694,23 @@ const filteredPlan = useMemo(() => {
     </div>
 ) : (
     <div className={styles.agendaContainer}>
+
         {(selectedPriority === null || selectedPriority === 'URGENT') && filteredPlan.urgent.length > 0 && (
             <div className={styles.agendaSection}>
                 <div className={`${styles.sectionHeader} ${styles.urgent}`}>
                     <Flame size={18} /> First Priority: Urgent
                 </div>
+
+                <div className={styles.agendaColumnHeader}>
+                    <span>Client</span>
+                    <span>Order Number</span>
+                    <span>Pickup</span>
+                    <span>Pending Process</span>
+                    <span>Deadline</span>
+                    <span>Priority</span>
+                    <span>Status</span>
+                </div>
+
                 {filteredPlan.urgent.map(card => (
                     <AgendaCard
                         key={card.id}
@@ -664,6 +728,17 @@ const filteredPlan = useMemo(() => {
                 <div className={`${styles.sectionHeader} ${styles.high}`}>
                     <AlertTriangle size={18} /> Second Priority: High
                 </div>
+
+                <div className={styles.agendaColumnHeader}>
+                    <span>Client</span>
+                    <span>Order Number</span>
+                    <span>Pickup</span>
+                    <span>Pending Process</span>
+                    <span>Deadline</span>
+                    <span>Priority</span>
+                    <span>Status</span>
+                </div>
+
                 {filteredPlan.high.map(card => (
                     <AgendaCard
                         key={card.id}
@@ -681,6 +756,17 @@ const filteredPlan = useMemo(() => {
                 <div className={`${styles.sectionHeader} ${styles.normal}`}>
                     <CheckCircle2 size={18} /> Third Priority: Normal
                 </div>
+
+                <div className={styles.agendaColumnHeader}>
+                    <span>Client</span>
+                    <span>Order Number</span>
+                    <span>Pickup</span>
+                    <span>Pending Process</span>
+                    <span>Deadline</span>
+                    <span>Priority</span>
+                    <span>Status</span>
+                </div>
+
                 {filteredPlan.normal.map(card => (
                     <AgendaCard
                         key={card.id}
@@ -692,6 +778,7 @@ const filteredPlan = useMemo(() => {
                 ))}
             </div>
         )}
+
     </div>
 )}
             </div>
@@ -700,4 +787,3 @@ const filteredPlan = useMemo(() => {
 };
 
 export default DailyExecutionPlanner;
-

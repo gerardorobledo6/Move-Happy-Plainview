@@ -106,6 +106,7 @@ model Notification {
   createdAt  DateTime @default(now())
 }
 
+
 model Task {
   id     String @id @default(uuid())
   cardId String
@@ -122,8 +123,9 @@ model Task {
   priority String @default("Normal")
   status   String @default("Pending")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
 }
 
 model DailyAgendaSnapshot {
