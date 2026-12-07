@@ -175,8 +175,15 @@ const fu1Id = laneByTitle.get('fu1')!.id;
         for (const card of cards) {
             if (!card.pickupDate) continue;
 
-            const pickupDayNumber = getMexicoDayNumber(card.pickupDate);
-            const daysRemaining = pickupDayNumber - todayNumber;
+            // Pickup Date is stored as a calendar date in UTC.
+// Read its UTC date components to avoid subtracting one day in Mexico.
+const pickupDayNumber = Date.UTC(
+    card.pickupDate.getUTCFullYear(),
+    card.pickupDate.getUTCMonth(),
+    card.pickupDate.getUTCDate()
+) / 86400000;
+
+const daysRemaining = pickupDayNumber - todayNumber;
 
             let destinationLaneId: string;
 

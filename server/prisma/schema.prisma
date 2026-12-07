@@ -27,6 +27,7 @@ model User {
   createdTasks  Task[] @relation("CreatedTasks")
 
   notifications Notification[] @relation("UserNotifications")
+  emailConnection EmailConnection?
 }
 
 model Lane {
@@ -66,6 +67,7 @@ model Card {
   assignedUsers User[]    @relation("AssignedCards")
   followUp      FollowUp?
   tasks         Task[]
+  emailInteractions EmailInteraction[]
 }
 
 model FollowUp {
@@ -140,4 +142,98 @@ model DailyAgendaSnapshot {
   @@unique([userId, dateKey])
   @@index([dateKey])
 }
+
+model EmailConnection {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  microsoftUserId       String?
+  microsoftEmail        String
+  encryptedAccessToken  String?  @db.Text
+  encryptedRefreshToken String?  @db.Text
+  tokenExpiresAt        DateTime?
+  status                String   @default("PENDING") // PENDING, CONNECTED, ERROR, DISCONNECTED
+
+  connectedAt           DateTime?
+  lastSyncAt            DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  subscriptions         EmailSubscription[]
+  syncStates            EmailSyncState[]
+  interactions          EmailInteraction[]
+
+  @@index([microsoftEmail])
+  @@index([status])
+}
+
+model EmailSubscription {
+  id             String   @id @default(uuid())
+  connectionId  String
+  connection    EmailConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  subscriptionId String   @unique
+  resource       String
+  expiresAt      DateTime
+  clientState    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([connectionId])
+  @@index([expiresAt])
+}
+
+model EmailSyncState {
+  id            String   @id @default(uuid())
+  connectionId String
+  connection   EmailConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  folder        String   // INBOX or SENT
+  deltaLink     String?  @db.Text
+  lastSyncAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([connectionId, folder])
+}
+
+model EmailInteraction {
+  id              String   @id @default(uuid())
+
+  connectionId    String
+  connection      EmailConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  cardId          String?
+  card            Card?    @relation(fields: [cardId], references: [id], onDelete: SetNull)
+
+  microsoftMessageId String
+  internetMessageId  String?
+  direction         String   // RECEIVED or SENT
+
+  senderEmail       String?
+  recipientEmails   String[] @default([])
+  subject           String?
+  receivedAt        DateTime
+  outlookWebLink    String?  @db.Text
+
+  summary           String?  @db.Text
+  reason            String?
+  department        String?
+  sentiment         String?
+  urgency           String?
+  aiConfidence      Float?
+  classificationStatus String @default("PENDING") // PENDING, COMPLETED, REVIEW_REQUIRED, ERROR
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([connectionId, microsoftMessageId])
+  @@index([cardId])
+  @@index([receivedAt])
+  @@index([direction])
+  @@index([classificationStatus])
+  @@index([internetMessageId])
+}
+
 

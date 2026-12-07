@@ -179,8 +179,12 @@ const TopBar: React.FC<TopBarProps> = ({
                                                         Order Number: {n.cardTitle.split(' | Order Number:')[1] || 'N/A'}
                                                     </>
                                                 ) : (
-                                                    `You were assigned to: ${n.cardTitle}`
-                                                )}
+    <>
+        <strong>New client</strong>
+        <br />
+        Order Number: {allCards.find(card => card.id === n.cardId)?.orderNumber || 'N/A'}
+    </>
+)}
                                             </div>
 
                                             <div className={styles.notifTime}>

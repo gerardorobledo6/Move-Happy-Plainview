@@ -1,7 +1,14 @@
+
 import axios from 'axios';
 
+const isLocal =
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1';
+
 const client = axios.create({
-  baseURL: 'https://leankit-api.onrender.com/api',
+  baseURL: isLocal
+    ? 'http://localhost:3001/api'
+    : 'https://leankit-api.onrender.com/api',
 });
 
 client.interceptors.request.use((config) => {

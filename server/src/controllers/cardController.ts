@@ -3,11 +3,13 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+
 export const createCard = async (req: Request, res: Response): Promise<void> => {
     const { title, laneId, description, orderNumber, priority, status, plannedStart, plannedFinish, pickupDate, loadingStart, loadingFinish, tags } = req.body;
     const assignedUserIds = req.body.assignedUserIds as string[] | undefined;
+
     try {
-        // Generate a simple headerId if not provided (e.g. valid approach for MVP)
+        // Generate a simple headerId if not provided
         const count = await prisma.card.count();
         const headerId = `CL-${100 + count + 1}`;
 
@@ -36,7 +38,33 @@ export const createCard = async (req: Request, res: Response): Promise<void> => 
             }
         });
 
+        // Notify users assigned to the newly created client
+        const senderId = (req as any).userId;
+        let senderName = 'System';
 
+        if (senderId) {
+            const sender = await prisma.user.findUnique({
+                where: { id: senderId }
+            });
+
+            if (sender) senderName = sender.name;
+        }
+
+        if (assignedUserIds && assignedUserIds.length > 0) {
+            for (const userId of assignedUserIds) {
+                // Prevent self-notification
+                if (userId === senderId) continue;
+
+                await prisma.notification.create({
+                    data: {
+                        userId,
+                        senderName,
+                        cardId: card.id,
+                        cardTitle: card.title,
+                    }
+                }).catch(e => console.error("Failed to create notification:", e));
+            }
+        }
 
         res.json(card);
     } catch (error) {
@@ -46,6 +74,11 @@ export const createCard = async (req: Request, res: Response): Promise<void> => 
 };
 
 export const updateCard = async (req: Request, res: Response): Promise<void> => {
+    console.log('[CARD UPDATE] updateCard function reached', {
+        cardId: req.params.id,
+        body: req.body
+    });
+
     const id = req.params.id as string;
     const { title, laneId, description, orderNumber, priority, status, plannedStart, plannedFinish, pickupDate, loadingStart, loadingFinish } = req.body;
     const assignedUserIds = req.body.assignedUserIds as string[] | undefined;
