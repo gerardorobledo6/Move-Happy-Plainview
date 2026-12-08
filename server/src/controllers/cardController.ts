@@ -83,14 +83,31 @@ export const updateCard = async (req: Request, res: Response): Promise<void> => 
     const { title, laneId, description, orderNumber, priority, status, plannedStart, plannedFinish, pickupDate, loadingStart, loadingFinish } = req.body;
     const assignedUserIds = req.body.assignedUserIds as string[] | undefined;
 
-    try {
+        try {
+        // Get the current lane before applying the update
+        const currentCard = await prisma.card.findUnique({
+            where: { id },
+            select: { laneId: true }
+        });
+
+        if (!currentCard) {
+            res.status(404).json({ error: 'Card not found' });
+            return;
+        }
+
         // Build the data object dynamically to avoid overwriting with undefined
         const data: any = {};
         
-        if (title !== undefined) data.title = title;
-        if (laneId !== undefined) {
+                if (laneId !== undefined) {
             data.laneId = laneId;
+
+            // Activate manual override only when the card actually changes lanes
+            if (currentCard.laneId !== laneId) {
+                data.manualLaneOverride = true;
+            }
+
             const targetLane = await prisma.lane.findUnique({ where: { id: laneId } });
+
             if (targetLane && targetLane.title.toLowerCase().includes('done')) {
                 data.resolvedAt = new Date();
             } else {

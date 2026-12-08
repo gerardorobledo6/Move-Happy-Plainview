@@ -154,13 +154,14 @@ const fu1Id = laneByTitle.get('fu1')!.id;
 
         // Only check cards currently in the first four workflow stages.
         // Completed cards and cards already in later stages are excluded.
-        const cards = await prisma.card.findMany({
+                const cards = await prisma.card.findMany({
             where: {
                 laneId: {
                     in: [welcomeId, prepId, premoveId, puLiveId]
                 },
                 pickupDate: { not: null },
-                resolvedAt: null
+                resolvedAt: null,
+                manualLaneOverride: false
             },
             select: {
                 id: true,
@@ -204,11 +205,12 @@ const daysRemaining = pickupDayNumber - todayNumber;
             if (card.laneId === destinationLaneId) continue;
 
             // Update only if the card is still in the lane we originally read.
-            const result = await prisma.card.updateMany({
+                        const result = await prisma.card.updateMany({
                 where: {
                     id: card.id,
                     laneId: card.laneId,
-                    resolvedAt: null
+                    resolvedAt: null,
+                    manualLaneOverride: false
                 },
                 data: {
                     laneId: destinationLaneId

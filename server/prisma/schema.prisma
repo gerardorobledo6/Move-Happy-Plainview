@@ -58,9 +58,10 @@ model Card {
   laneId        String
   lane          Lane      @relation(fields: [laneId], references: [id])
 
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  resolvedAt DateTime?
+    createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  resolvedAt         DateTime?
+  manualLaneOverride Boolean   @default(false)
 
   tags          Tag[]
   comments      Comment[]
