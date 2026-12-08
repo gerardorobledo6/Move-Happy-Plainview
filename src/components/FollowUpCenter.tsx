@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Lane, Card } from '../types';
 import styles from './FollowUpCenter.module.css';
 import client from '../api/client';
-import { ChevronLeft, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
 
 interface FollowUpCenterProps {
     lanes: Lane[];
@@ -46,6 +46,8 @@ export default function FollowUpCenter({ lanes, onBack, onRefresh }: FollowUpCen
 
     const [localOverrides, setLocalOverrides] = useState<Record<string, { lastFollowUpDate: Date }>>({});
     const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' } | null>(null);
+const [openCalendarId, setOpenCalendarId] = useState<string | null>(null);
+const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
 
     const showToast = (message: string, type: 'success' | 'error') => {
         setToast({ message, type });
@@ -65,7 +67,9 @@ export default function FollowUpCenter({ lanes, onBack, onRefresh }: FollowUpCen
         now.setHours(0, 0, 0, 0);
 
         lanes.forEach(lane => {
-            const isCompleteLane = lane.title.trim().toLowerCase() === 'del live';
+            const isCompleteLane = ['del live', 'with claim', 'finished'].includes(
+    lane.title.trim().toLowerCase()
+);
 
             lane.cards.forEach(card => {
                 if (!card.pickupDate) return;
@@ -351,27 +355,147 @@ export default function FollowUpCenter({ lanes, onBack, onRefresh }: FollowUpCen
             </div>
 
             <div className={styles.compactLast}>
-                <span className={styles.compactLabel}>Last FU</span>
+    <span className={styles.compactLabel}>Last FU</span>
 
-                {item.isComplete ? (
-                    <span className={styles.pickupDateValue}>
-                        {item.lastFollowUpDate
-                            ? formatDate(item.lastFollowUpDate)
-                            : '—'}
-                    </span>
-                ) : (
-                    <input
-                        type="date"
-                        className={styles.compactDateInput}
-                        value={formatForInput(item.lastFollowUpDate)}
-                        onChange={(e) => {
-                            if (e.target.value) {
-                                handleLogFollowUp(item.card.id, e.target.value);
-                            }
-                        }}
-                    />
-                )}
-            </div>
+    {item.isComplete ? (
+        <span className={styles.pickupDateValue}>
+            {item.lastFollowUpDate
+                ? formatDate(item.lastFollowUpDate)
+                : '—'}
+        </span>
+    ) : (
+        <div className={styles.calendarWrapper}>
+            <button
+                type="button"
+                className={styles.calendarTrigger}
+                onClick={() => {
+                    if (openCalendarId === item.card.id) {
+                        setOpenCalendarId(null);
+                    } else {
+                        setCalendarMonth(
+                            new Date(item.lastFollowUpDate || new Date())
+                        );
+                        setOpenCalendarId(item.card.id);
+                    }
+                }}
+            >
+                {item.lastFollowUpDate
+                    ? formatDate(item.lastFollowUpDate)
+                    : 'Select date'}
+            </button>
+
+            {openCalendarId === item.card.id && (() => {
+                const year = calendarMonth.getFullYear();
+                const month = calendarMonth.getMonth();
+                const firstWeekday = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                const calendarDays = [
+                    ...Array.from({ length: firstWeekday }, () => null),
+                    ...Array.from(
+                        { length: daysInMonth },
+                        (_, index) => index + 1
+                    )
+                ];
+
+                return (
+                    <div className={styles.calendarPopup}>
+                        <div className={styles.calendarHeader}>
+                            <button
+                                type="button"
+                                className={styles.calendarNavButton}
+                                onClick={() => {
+                                    setCalendarMonth(
+                                        new Date(year, month - 1, 1)
+                                    );
+                                }}
+                            >
+                                <ChevronLeft size={16} />
+                            </button>
+
+                            <span className={styles.calendarMonthLabel}>
+                                {calendarMonth.toLocaleDateString('en-US', {
+                                    month: 'long',
+                                    year: 'numeric'
+                                })}
+                            </span>
+
+                            <button
+                                type="button"
+                                className={styles.calendarNavButton}
+                                onClick={() => {
+                                    setCalendarMonth(
+                                        new Date(year, month + 1, 1)
+                                    );
+                                }}
+                            >
+                                <ChevronRight size={16} />
+                            </button>
+                        </div>
+
+                        <div className={styles.calendarWeekdays}>
+                            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                                <span key={day} className={styles.calendarWeekday}>
+                                    {day}
+                                </span>
+                            ))}
+                        </div>
+
+                        <div className={styles.calendarGrid}>
+                            {calendarDays.map((day, index) => {
+                                if (day === null) {
+                                    return (
+                                        <span key={`empty-${index}`} />
+                                    );
+                                }
+
+                                const isSelected =
+                                    item.lastFollowUpDate &&
+                                    item.lastFollowUpDate.getFullYear() === year &&
+                                    item.lastFollowUpDate.getMonth() === month &&
+                                    item.lastFollowUpDate.getDate() === day;
+
+                                return (
+                                    <button
+                                        type="button"
+                                        key={day}
+                                        className={`${styles.calendarDay} ${
+                                            isSelected
+                                                ? styles.calendarDaySelected
+                                                : ''
+                                        }`}
+                                        onClick={() => {
+                                            const dateString =
+                                                `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                                            setOpenCalendarId(null);
+                                            handleLogFollowUp(
+                                                item.card.id,
+                                                dateString
+                                            );
+                                        }}
+                                    >
+                                        {day}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className={styles.calendarFooter}>
+                            <button
+                                type="button"
+                                className={styles.calendarCloseButton}
+                                onClick={() => setOpenCalendarId(null)}
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                );
+            })()}
+        </div>
+    )}
+</div>
 
             <div className={styles.compactNext}>
                 <span className={styles.compactLabel}>Next FU</span>
@@ -435,44 +559,47 @@ export default function FollowUpCenter({ lanes, onBack, onRefresh }: FollowUpCen
             )}
 
             <div className={styles.header}>
-                <button className={styles.backBtn} onClick={onBack}>
-                    <ChevronLeft size={20} />
-                    Back to Dashboard
-                </button>
+    <button className={styles.backBtn} onClick={onBack}>
+        <ChevronLeft size={20} />
+        Back to Dashboard
+    </button>
 
-                <div className={styles.headerContent}>
-                    <div className={styles.titleArea}>
-                        <h1>Follow-Up Center</h1>
-                        <p>Automated 7-day post-pickup cycle management</p>
-                    </div>
+    <div className={styles.headerContent}>
+        <div className={styles.titleArea}>
+            <h1>Follow-Up Center</h1>
+            <p>Automated 7-day post-pickup cycle management</p>
+        </div>
 
-                    <div className={styles.kpiContainer}>
-                        <div className={`${styles.kpiCard} ${styles.pendingKpi}`}>
-                            <div className={styles.kpiInner}>
-                                <span className={styles.kpiValue}>{stats.pending}</span>
-                                <span className={styles.kpiLabel}>Pending Follow-Ups</span>
-                            </div>
-                            <div className={styles.kpiGlow} />
-                        </div>
-
-                        <div className={`${styles.kpiCard} ${styles.upToDateKpi}`}>
-                            <div className={styles.kpiInner}>
-                                <span className={styles.kpiValue}>{stats.upToDate}</span>
-                                <span className={styles.kpiLabel}>Up to Date</span>
-                            </div>
-                            <div className={styles.kpiGlow} />
-                        </div>
-
-                        <div className={`${styles.kpiCard} ${styles.totalKpi}`}>
-                            <div className={styles.kpiInner}>
-                                <span className={styles.kpiValue}>{stats.total}</span>
-                                <span className={styles.kpiLabel}>Total Records</span>
-                            </div>
-                            <div className={styles.kpiGlow} />
-                        </div>
-                    </div>
+        <div className={styles.kpiContainer}>
+            <div className={`${styles.kpiCard} ${styles.urgentKpi}`}>
+                <div className={styles.kpiInner}>
+                    <span className={styles.kpiValue}>
+                        {activeItems.filter(item => item.status === 'Urgent Follow Up').length}
+                    </span>
+                    <span className={styles.kpiLabel}>Urgent Follow Up</span>
                 </div>
             </div>
+
+            <div className={`${styles.kpiCard} ${styles.needsFollowUpKpi}`}>
+                <div className={styles.kpiInner}>
+                    <span className={styles.kpiValue}>
+                        {activeItems.filter(item => item.status === 'Needs Follow Up').length}
+                    </span>
+                    <span className={styles.kpiLabel}>Needs Follow Up</span>
+                </div>
+            </div>
+
+            <div className={`${styles.kpiCard} ${styles.upToDateKpi}`}>
+                <div className={styles.kpiInner}>
+                    <span className={styles.kpiValue}>
+                        {activeItems.filter(item => item.status === 'Up to Date').length}
+                    </span>
+                    <span className={styles.kpiLabel}>Up to Date</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
             <div className={styles.content}>
                 <div className={styles.tabs}>

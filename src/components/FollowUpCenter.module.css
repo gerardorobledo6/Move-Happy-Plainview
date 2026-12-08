@@ -285,10 +285,9 @@
     gap: 1px;
     background: #cbd5e1;
     border-radius: 8px;
-    overflow: hidden;
+    overflow: visible;
     border: 1px solid #cbd5e1;
 }
-
 .compactRow {
     display: grid;
     grid-template-columns: 140px 1fr 120px 100px 140px 100px 180px 40px;
@@ -752,5 +751,312 @@
     .tabCount {
         min-width: 20px;
         height: 20px;
+    }
+}
+/* CUSTOM LAST FOLLOW-UP CALENDAR */
+
+.calendarWrapper {
+    position: relative;
+    display: inline-block;
+    z-index: 30;
+}
+
+.calendarTrigger {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 5px 7px;
+    font-size: 0.75rem;
+    color: #0f172a;
+    background: #f8fafc;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    min-width: 115px;
+}
+
+.calendarTrigger:hover {
+    border-color: #018abe;
+    background: #f0f9ff;
+}
+
+.calendarPopup {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 260px;
+    padding: 12px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+    z-index: 100;
+}
+
+.calendarHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.calendarMonthLabel {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #001b48;
+}
+
+.calendarNavButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #334155;
+    cursor: pointer;
+}
+
+.calendarNavButton:hover {
+    background: #e2e8f0;
+    color: #018abe;
+}
+
+.calendarWeekdays,
+.calendarGrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.calendarWeekdays {
+    margin-bottom: 5px;
+}
+
+.calendarWeekday {
+    text-align: center;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #64748b;
+    padding: 4px 0;
+}
+
+.calendarDay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #334155;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.calendarDay:hover {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.calendarDaySelected {
+    background: #018abe;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.calendarDaySelected:hover {
+    background: #0175a8;
+    color: #ffffff;
+}
+
+.calendarFooter {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.calendarCloseButton {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 5px 8px;
+}
+
+.calendarCloseButton:hover {
+    color: #018abe;
+}
+/* Keep the active calendar row above the other client rows */
+
+.compactRow {
+    position: relative;
+    z-index: 1;
+}
+
+.compactRow:has(.calendarPopup) {
+    z-index: 200;
+}
+
+.calendarPopup {
+    z-index: 300;
+}
+/* =========================================
+   FOLLOW-UP HEADER — COMPACT MY DAY STYLE
+========================================= */
+
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    background: linear-gradient(
+        120deg,
+        #f1f5f9 0%,
+        #eff6ff 55%,
+        #f8fafc 100%
+    );
+    margin: 0 0 1rem 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid #dbe5f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    flex-shrink: 0;
+}
+
+.headerContent {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.backBtn {
+    align-self: center;
+    flex-shrink: 0;
+    width: fit-content;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.8rem;
+}
+
+.titleArea {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.titleArea h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #111827;
+    letter-spacing: -0.01em;
+}
+
+.titleArea p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.kpiContainer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+    margin-left: auto;
+}
+
+.kpiCard {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    min-width: 0;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    box-shadow: none;
+    background: #f8fafc;
+    transition: all 0.2s ease;
+}
+
+.kpiCard:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.kpiInner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.kpiValue {
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1;
+    margin: 0;
+    color: inherit;
+}
+
+.kpiLabel {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: inherit;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+/* Urgent — Red */
+.urgentKpi {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fee2e2;
+}
+
+/* Needs Follow Up — Same yellow as My Day */
+.needsFollowUpKpi {
+    background: #fffbeb;
+    color: #d97706;
+    border-color: #fef3c7;
+}
+
+/* Up to Date — Green */
+.upToDateKpi {
+    background: #ecfdf5;
+    color: #059669;
+    border-color: #d1fae5;
+}
+
+@media (max-width: 900px) {
+    .header {
+        flex-wrap: wrap;
+    }
+
+    .headerContent {
+        flex-wrap: wrap;
+    }
+
+    .kpiContainer {
+        margin-left: 0;
     }
 }
