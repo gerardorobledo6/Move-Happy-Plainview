@@ -1,0 +1,126 @@
+
+.sidebar {
+    width: 248px;
+    min-width: 248px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #001B35;
+    border-right: 1px solid rgba(151, 202, 219, 0.12);
+    color: #D8E8F0;
+    padding: 22px 14px 16px;
+    box-sizing: border-box;
+}
+
+.navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.sectionButton {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 13px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #B5C9D8;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.sectionButton:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: white;
+}
+
+.sectionLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sectionActive {
+    background: rgba(56, 189, 248, 0.13);
+    color: #65D5F5;
+}
+
+.sectionSelected {
+    background: rgba(56, 189, 248, 0.10);
+    color: #65D5F5;
+}
+
+.submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px 0 8px 17px;
+}
+
+.submenuItem {
+    width: 100%;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #91AFC1;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.submenuItem:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+}
+
+.itemActive {
+    background: #0B4770;
+    color: white;
+    font-weight: 600;
+}
+
+.itemActive:hover {
+    background: #0B4770;
+    color: white;
+}
+
+.separator {
+    height: 1px;
+    background: rgba(151, 202, 219, 0.13);
+    margin: 12px 5px;
+}
+
+.sidebarFooter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 12px 4px;
+    border-top: 1px solid rgba(151, 202, 219, 0.13);
+}
+
+.sidebarFooter span:first-child {
+    color: #D8E8F0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.sidebarFooter span:last-child {
+    color: #7795A9;
+    font-size: 11px;
+}

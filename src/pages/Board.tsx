@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import TopBar from '../components/TopBar';
+import MainSidebar from '../components/MainSidebar';
 import FilterSidebar from '../components/FilterSidebar';
 import KanbanBoard from '../components/KanbanBoard';
 import NewClientModal from '../components/NewClientModal';
@@ -19,7 +21,10 @@ import styles from './Board.module.css';
 
 const Board = () => {
   const { user, isAdmin } = useAuth();
-const canManageColumns = user?.email?.toLowerCase() === 'admin@movehappy.com';
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const canManageColumns = user?.email?.toLowerCase() === 'admin@movehappy.com';
   const [view, setView] = useState('dashboard');
   const [showSidebar, setShowSidebar] = useState(true);
   const [showNewClientModal, setShowNewClientModal] = useState(false);
@@ -28,6 +33,22 @@ const canManageColumns = user?.email?.toLowerCase() === 'admin@movehappy.com';
   const [lanes, setLanes] = useState<Lane[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showSmartStart, setShowSmartStart] = useState(false);
+
+const handleNavigate = (targetView: string) => {
+    const routes: Record<string, string> = {
+        dashboard: '/operations/cs-dashboard',
+        planner: '/operations/my-day',
+        followUps: '/operations/follow-ups',
+        tasks: '/operations/tasks',
+        trips: '/operations/trips'
+    };
+
+    const targetRoute = routes[targetView];
+
+    if (targetRoute) {
+        navigate(targetRoute);
+    }
+};
 
   const [filters, setFilters] = useState({
     search: '',
@@ -111,7 +132,22 @@ useEffect(() => {
 
     setRestoredForUser(user.id);
 }, [user?.id, isAdmin]);
+// Set the correct view based on the current URL
+useEffect(() => {
+    const routeViews: Record<string, string> = {
+        '/operations/cs-dashboard': 'dashboard',
+        '/operations/my-day': 'planner',
+        '/operations/follow-ups': 'followUps',
+        '/operations/tasks': 'tasks',
+        '/operations/trips': 'trips'
+    };
 
+    const routeView = routeViews[location.pathname];
+
+    if (routeView) {
+        setView(routeView);
+    }
+}, [location.pathname]);
 
 // Save the user's board state whenever filters or view settings change
 useEffect(() => {
@@ -217,7 +253,7 @@ const handleUpdateCard = (updatedCard?: Card) => {
 
     if (foundCard) {
       // Navigate to board dashboard if not already there
-      setView('dashboard');
+      handleNavigate('dashboard');
       
       // Select it to open the modal
       setSelectedCard(foundCard);
@@ -382,69 +418,101 @@ const handleUpdateCard = (updatedCard?: Card) => {
     exportToExcel();
   };
 
+  
   return (
     <div className={styles.layout}>
       <TopBar
         onNewClient={() => setShowNewClientModal(true)}
         onExport={handleExport}
         onManageUsers={() => setShowUserManagement(true)}
-        onShowTasks={() => setView('tasks')}
+        onShowTasks={() => handleNavigate('tasks')}
         onShowDashboard={() => setView('exec-dashboard')}
-        onShowPlanner={() => setView('planner')}
-        onShowFollowUps={() => setView('followUps')}
+        onShowPlanner={() => handleNavigate('planner')}
+        onShowFollowUps={() => handleNavigate('followUps')}
         onOpenCard={handleOpenCardFromId}
         lanes={lanes}
       />
 
-      {view === 'dashboard' ? (
-        <div className={styles.main}>
-          <FilterSidebar
-            isOpen={showSidebar}
-            filters={filters}
-            setFilters={setFilters}
-            users={users}
-            lanes={lanes}
-            onToggleSidebar={() => setShowSidebar(prev => !prev)}
-          />
+      <div className={styles.appBody}>
+        <MainSidebar
+          activeView={view}
+          onNavigate={handleNavigate}
+          isAdmin={isAdmin}
+        />
 
-          <div className={styles.boardContainer}>
-            <KanbanBoard
-  key={refreshKey}
-  filters={filters}
-  onCardClick={handleCardClick}
-  lanes={lanes}
-  setLanes={setLanes}
-  isAdmin={canManageColumns}
-  onAddColumn={handleCreateLane}
-  onRenameLane={handleRenameLane}
-  onDeleteLane={handleDeleteLane}
-onMoveLane={handleMoveLane}
-/>
-            <KanbanInsightsPanel lanes={lanes} />
-          </div>
+        <div className={styles.pageContent}>
+          {view === 'dashboard' ? (
+            <div className={styles.main}>
+              <FilterSidebar
+                isOpen={showSidebar}
+                filters={filters}
+                setFilters={setFilters}
+                users={users}
+                lanes={lanes}
+                onToggleSidebar={() => setShowSidebar(prev => !prev)}
+              />
+
+              <div className={styles.boardContainer}>
+                <KanbanBoard
+                  key={refreshKey}
+                  filters={filters}
+                  onCardClick={handleCardClick}
+                  lanes={lanes}
+                  setLanes={setLanes}
+                  isAdmin={canManageColumns}
+                  onAddColumn={handleCreateLane}
+                  onRenameLane={handleRenameLane}
+                  onDeleteLane={handleDeleteLane}
+                  onMoveLane={handleMoveLane}
+                />
+                <KanbanInsightsPanel lanes={lanes} />
+              </div>
+            </div>
+          ) : view === 'tasks' ? (
+            <div className={styles.main}>
+              <TasksView onBack={() => handleNavigate('dashboard')} />
+            </div>
+          ) : view === 'exec-dashboard' && isAdmin ? (
+            <div className={styles.main}>
+              <ExecutiveDashboard
+                lanes={lanes}
+                onBack={() => handleNavigate('dashboard')}
+              />
+            </div>
+          ) : view === 'followUps' ? (
+            <div className={styles.main}>
+              <FollowUpCenter
+                lanes={lanes}
+                onBack={() => handleNavigate('dashboard')}
+                onRefresh={handleRefresh}
+              />
+            </div>
+          ) : view === 'planner' ? (
+            <div className={styles.main}>
+              <DailyExecutionPlanner
+                lanes={lanes}
+                currentUser={user}
+                onBack={() => handleNavigate('dashboard')}
+                onResolveTask={handleResolveTask}
+              />
+            </div>
+          ) : view === 'trips' ? (
+            <div className={styles.main}>
+              <div className={styles.boardContainer}>
+                <h2>Trips</h2>
+                <p>Trips workspace coming soon.</p>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.main}>
+              <div className={styles.boardContainer}>
+                <h2>Workspace</h2>
+                <p>Select a section from the navigation menu.</p>
+              </div>
+            </div>
+          )}
         </div>
-      ) : view === 'tasks' ? (
-        <div className={styles.main}>
-          <TasksView onBack={() => setView('dashboard')} />
-        </div>
-      ) : view === 'exec-dashboard' && isAdmin ? (
-        <div className={styles.main}>
-          <ExecutiveDashboard lanes={lanes} onBack={() => setView('dashboard')} />
-        </div>
-      ) : view === 'followUps' ? (
-        <div className={styles.main}>
-          <FollowUpCenter lanes={lanes} onBack={() => setView('dashboard')} onRefresh={handleRefresh} />
-        </div>
-      ) : (
-        <div className={styles.main}>
-          <DailyExecutionPlanner 
-            lanes={lanes} 
-            currentUser={user} 
-            onBack={() => setView('dashboard')} 
-            onResolveTask={handleResolveTask}
-          />
-        </div>
-      )}
+      </div>
 
       {showNewClientModal && isAdmin && (
         <NewClientModal
@@ -474,11 +542,11 @@ onMoveLane={handleMoveLane}
           onClose={() => setShowSmartStart(false)}
           onStartDay={() => {
             setShowSmartStart(false);
-            setView('planner');
+            handleNavigate('planner');
           }}
         />
       )}
-    </div>
+       </div>
   );
 };
 
