@@ -17,6 +17,14 @@
     gap: var(--sp-standard);
 }
 
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .logo {
     font-size: var(--fs-medium);
     font-weight: var(--fw-semibold);
@@ -24,7 +32,13 @@
     letter-spacing: -0.01em;
 }
 
-.actionBtn {
+.brandMark {
+    width: 44px;
+    height: 44px;
+    display: block;
+    flex-shrink: 0;
+    object-fit: contain;
+}.actionBtn {
     height: 34px !important;
     padding: 0 12px !important;
     min-width: 105px !important;

@@ -1,11 +1,17 @@
 
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { APP_NAME } from '../constants';
 import styles from './TopBar.module.css';
-import { Plus, FileSpreadsheet, LayoutDashboard, Sparkles, Bell, Users, ListFilter } from 'lucide-react';
+import {
+    Plus,
+    FileSpreadsheet,
+    LayoutDashboard,
+    Sparkles,
+    Bell,
+    Users,
+    ListFilter
+} from 'lucide-react';
 import { useNotifications } from '../context/NotificationContext';
-
 import { Lane } from '../types';
 import ProductivityScore from './ProductivityScore';
 
@@ -62,8 +68,15 @@ const TopBar: React.FC<TopBarProps> = ({
     return (
         <div className={styles.topbar}>
             <div className={styles.left}>
-                <div className={styles.logo}>{APP_NAME}</div>
+                <div className={styles.brand}>
+    <img
+    src="/move-happy-logo.webp"
+    alt="Move Happy"
+    className={styles.brandMark}
+/>
 
+    <span className={styles.logo}>Move Happy</span>
+</div>
                 <button onClick={onShowPlanner} className={`${styles.actionBtn} btn btn-primary`} style={{ backgroundColor: '#f59e0b' }}>
                     <Sparkles size={16} /> My Day
                 </button>
@@ -179,12 +192,12 @@ const TopBar: React.FC<TopBarProps> = ({
                                                         Order Number: {n.cardTitle.split(' | Order Number:')[1] || 'N/A'}
                                                     </>
                                                 ) : (
-    <>
-        <strong>New client</strong>
-        <br />
-        Order Number: {allCards.find(card => card.id === n.cardId)?.orderNumber || 'N/A'}
-    </>
-)}
+                                                    <>
+                                                        <strong>New client</strong>
+                                                        <br />
+                                                        Order Number: {allCards.find(card => card.id === n.cardId)?.orderNumber || 'N/A'}
+                                                    </>
+                                                )}
                                             </div>
 
                                             <div className={styles.notifTime}>
