@@ -10,9 +10,10 @@ interface Props {
     currentUser: User | null;
     onBack: () => void;
     onResolveTask?: (taskId: string) => void;
+    onNavigate?: (view: 'followUps' | 'tasks') => void;
 }
 
-const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask }) => {
+const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask, onNavigate }) => {
     
 const plan = useExecutionPlanner(lanes, currentUser);
 const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
@@ -298,22 +299,22 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
             className={`${styles.agendaCard} ${focused ? styles.focused : ''}`}
             onClick={() => onFocus(card.id)}
             style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(150px, 1.5fr) 120px 100px 150px 130px 75px 90px',
-                gap: '10px',
-                alignItems: 'center',
-                width: '100%',
-                minWidth: 0,
-                padding: '9px 12px',
-                minHeight: '52px',
-                marginBottom: '5px',
-                borderRadius: '8px',
-                background: focused ? '#f0f7ff' : '#ffffff',
-                border: focused ? '1px solid #93c5fd' : '1px solid #e2e8f0',
-                boxSizing: 'border-box',
-                cursor: 'pointer',
-                overflowX: 'auto'
-            }}
+    display: 'grid',
+    gridTemplateColumns: '1.35fr 1fr 0.85fr 1.35fr 1.2fr 0.85fr 1fr',
+    gap: '5px',
+    alignItems: 'center',
+    width: '100%',
+    minWidth: 0,
+    padding: '8px 10px',
+    minHeight: '52px',
+    marginBottom: '5px',
+    borderRadius: '8px',
+    background: focused ? '#f0f7ff' : '#ffffff',
+    border: focused ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+    boxSizing: 'border-box',
+    cursor: 'pointer',
+    overflow: 'hidden'
+}}
         >
             <strong style={{
                 fontSize: '12px',
@@ -376,14 +377,19 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
             </span>
 
             <button
-                className={`${styles.resolveBtn} ${isResolving ? styles.resolved : ''} btn`}
-                onClick={handleResolve}
-                style={{
-                    padding: '6px 9px',
-                    fontSize: '10px',
-                    whiteSpace: 'nowrap'
-                }}
-            >
+    className={`${styles.resolveBtn} ${isResolving ? styles.resolved : ''} btn`}
+    onClick={handleResolve}
+    style={{
+        padding: '5px 3px',
+        fontSize: '10px',
+        whiteSpace: 'nowrap',
+        width: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        justifyContent: 'center',
+        gap: '3px'
+    }}
+>
                 {isResolving ? (
                     <><CheckCircle2 size={13} /> Done</>
                 ) : (
@@ -574,115 +580,123 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
                         Pending by Process
                     </div>
 
-                    {(() => {
-                        const processStyles: Record<string, { color: string; icon: any }> = {
-                            'Welcome': { color: '#3B82F6', icon: Sparkles },
-                            'Prep': { color: '#6366F1', icon: Calendar },
-                            'Premove': { color: '#8B5CF6', icon: PlayCircle },
-                            'PU Live': { color: '#0891B2', icon: Phone },
-                            'FU1': { color: '#D97706', icon: Phone },
-                            'FU2': { color: '#EA580C', icon: Phone },
-                            'FU3': { color: '#E11D48', icon: Phone },
-                            'LC': { color: '#059669', icon: CheckCircle2 },
-                            'FU4': { color: '#0D9488', icon: Phone },
-                            'Del Live': { color: '#475569', icon: Zap }
-                        };
+                    
+{(() => {
+    const processStyles: Record<string, { color: string; icon: any }> = {
+        'Welcome': { color: '#3B82F6', icon: Sparkles },
+        'Prep': { color: '#6366F1', icon: Calendar },
+        'Premove': { color: '#8B5CF6', icon: PlayCircle },
+        'PU Live': { color: '#0891B2', icon: Phone },
+        'FU1': { color: '#D97706', icon: Phone },
+        'FU2': { color: '#EA5808', icon: Phone },
+        'FU3': { color: '#E11D48', icon: Phone },
+        'LC': { color: '#059669', icon: CheckCircle2 },
+        'FU4': { color: '#0D9488', icon: Phone },
+        'Del Live': { color: '#475569', icon: Zap }
+    };
 
-                        const indicators = [
-                            ...processCounts.map(process => ({
-                                name: process.name,
-                                count: process.count,
-                                color: processStyles[process.name].color,
-                                icon: processStyles[process.name].icon,
-                                clickable: true
-                            })),
-                            {
-                                name: 'Follow Ups',
-                                count: followUpsCount,
-                                color: '#CA8A04',
-                                icon: Phone,
-                                clickable: false
-                            },
-                            {
-                                name: 'Tasks',
-                                count: tasksPendingCount,
-                                color: '#16A34A',
-                                icon: CheckCircle2,
-                                clickable: false
+    const indicators = [
+        ...processCounts.map(process => ({
+            name: process.name,
+            count: process.count,
+            color: processStyles[process.name].color,
+            icon: processStyles[process.name].icon,
+            clickable: true
+        })),
+        {
+            name: 'Follow Ups',
+            count: followUpsCount,
+            color: '#CA8A04',
+            icon: Phone,
+            clickable: true,
+            destination: 'followUps' as const
+        },
+        {
+            name: 'Tasks',
+            count: tasksPendingCount,
+            color: '#16A34A',
+            icon: CheckCircle2,
+            clickable: true,
+            destination: 'tasks' as const
+        }
+    ];
+
+    return (
+        <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            columnGap: '8px',
+            rowGap: '3px',
+            width: '100%'
+        }}>
+            {indicators.map(item => {
+                const IndicatorIcon = item.icon;
+                const isSelected = selectedProcess === item.name;
+
+                return (
+                    <button
+                        key={item.name}
+                        type="button"
+                        disabled={!item.clickable}
+                        onClick={() => {
+                            if (item.destination) {
+                                onNavigate?.(item.destination);
+                                return;
                             }
-                        ];
 
-                                                return (
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                                columnGap: '8px',
-                                rowGap: '3px',
-                                width: '100%'
-                            }}>
-                                {indicators.map(item => {
-                                    const IndicatorIcon = item.icon;
-                                    const isSelected = selectedProcess === item.name;
+                            if (item.clickable) {
+                                setSelectedProcess(prev =>
+                                    prev === item.name ? null : item.name
+                                );
+                            }
+                        }}
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            minWidth: 0,
+                            width: '100%',
+                            gap: '6px',
+                            padding: '7px 4px',
+                            border: 'none',
+                            borderLeft: isSelected
+                                ? `3px solid ${item.color}`
+                                : '3px solid transparent',
+                            borderRadius: '6px',
+                            background: isSelected ? '#f1f5f9' : 'transparent',
+                            cursor: item.clickable ? 'pointer' : 'default',
+                            textAlign: 'left'
+                        }}
+                    >
+                        <IndicatorIcon
+                            size={15}
+                            color={item.color}
+                            strokeWidth={2.3}
+                        />
 
-                                    return (
-                                        <button
-                                            key={item.name}
-                                            type="button"
-                                            disabled={!item.clickable}
-                                            onClick={() => {
-                                                if (item.clickable) {
-                                                    setSelectedProcess(prev =>
-                                                        prev === item.name ? null : item.name
-                                                    );
-                                                }
-                                            }}
-                                            style={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                minWidth: 0,
-                                                width: '100%',
-                                                gap: '6px',
-                                                padding: '7px 4px',
-                                                border: 'none',
-                                                borderLeft: isSelected
-                                                    ? `3px solid ${item.color}`
-                                                    : '3px solid transparent',
-                                                borderRadius: '6px',
-                                                background: isSelected ? '#f1f5f9' : 'transparent',
-                                                cursor: item.clickable ? 'pointer' : 'default',
-                                                textAlign: 'left'
-                                            }}
-                                        >
-                                            <IndicatorIcon
-                                                size={15}
-                                                color={item.color}
-                                                strokeWidth={2.3}
-                                            />
+                        <span style={{
+                            flex: 1,
+                            minWidth: 0,
+                            fontSize: '11px',
+                            fontWeight: isSelected ? 800 : 600,
+                            color: '#475569'
+                        }}>
+                            {item.name}
+                        </span>
 
-                                            <span style={{
-                                                flex: 1,
-                                                minWidth: 0,
-                                                fontSize: '11px',
-                                                fontWeight: isSelected ? 800 : 600,
-                                                color: '#475569'
-                                            }}>
-                                                {item.name}
-                                            </span>
+                        <strong style={{
+                            fontSize: '13px',
+                            fontWeight: 800,
+                            color: item.color
+                        }}>
+                            {item.count}
+                        </strong>
+                    </button>
+                );
+            })}
+        </div>
+    );
+})()}
 
-                                            <strong style={{
-                                                fontSize: '13px',
-                                                fontWeight: 800,
-                                                color: item.color
-                                            }}>
-                                                {item.count}
-                                            </strong>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        );
-                            
-                    })()}
 
                 </div>
 

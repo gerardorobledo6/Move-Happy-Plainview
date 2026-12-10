@@ -505,13 +505,14 @@ const Board = () => {
                                 onRefresh={handleRefresh}
                             />
                         </div>
-                    ) : view === 'planner' ? (
+                                       ) : view === 'planner' ? (
                         <div className={styles.main}>
                             <DailyExecutionPlanner
                                 lanes={lanes}
                                 currentUser={user}
                                 onBack={() => navigate('/')}
                                 onResolveTask={handleResolveTask}
+                                onNavigate={handleNavigate}
                             />
                         </div>
                     ) : view === 'trips' ? (

@@ -449,10 +449,10 @@
 }
 .agendaColumnHeader {
     display: grid;
-    grid-template-columns: minmax(150px, 1.5fr) 120px 100px 150px 130px 75px 90px;
-    gap: 10px;
+    grid-template-columns: 1.35fr 1fr 0.85fr 1.35fr 1.2fr 0.85fr 1fr;
+    gap: 5px;
     align-items: center;
-    padding: 8px 12px 8px 40px;
+    padding: 8px 10px;
     margin: 3px 0 5px;
     background: linear-gradient(90deg, #1e3a5f 0%, #274c77 100%);
     border: 1px solid #1e3a5f;
@@ -461,7 +461,15 @@
     color: #ffffff;
     font-size: 9px;
     font-weight: 800;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
     box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+
+.agendaColumnHeader span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
