@@ -6,16 +6,15 @@ import {
     Plus,
     FileSpreadsheet,
     LayoutDashboard,
-    Sparkles,
-    Bell,
-    Users,
-    ListFilter
+    ArrowLeft,
+    Users
 } from 'lucide-react';
 import { useNotifications } from '../context/NotificationContext';
 import { Lane } from '../types';
 import ProductivityScore from './ProductivityScore';
 
 interface TopBarProps {
+    onBack?: () => void;
     onNewClient: () => void;
     onExport: () => void;
     onManageUsers?: () => void;
@@ -28,18 +27,23 @@ interface TopBarProps {
 }
 
 const TopBar: React.FC<TopBarProps> = ({
+    onBack,
     onNewClient,
     onExport,
     onManageUsers,
-    onShowTasks,
-    onShowPlanner,
     onShowDashboard,
-    onShowFollowUps,
+    onShowTasks,
     onOpenCard,
     lanes
 }) => {
-    const { user, logout, isAdmin } = useAuth();
-    const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+    const { user, isAdmin } = useAuth();
+
+    const {
+        notifications,
+        unreadCount,
+        markAsRead,
+        markAllAsRead
+    } = useNotifications();
 
     const allCards = React.useMemo(
         () => lanes.flatMap(lane => lane.cards),
@@ -51,7 +55,10 @@ const TopBar: React.FC<TopBarProps> = ({
 
     React.useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+            if (
+                dropdownRef.current &&
+                !dropdownRef.current.contains(event.target as Node)
+            ) {
                 setIsDropdownOpen(false);
             }
         };
@@ -68,54 +75,80 @@ const TopBar: React.FC<TopBarProps> = ({
     return (
         <div className={styles.topbar}>
             <div className={styles.left}>
-                <div className={styles.brand}>
-    <img
-    src="/move-happy-logo.webp"
-    alt="Move Happy"
-    className={styles.brandMark}
-/>
-
-    <span className={styles.logo}>Move Happy</span>
-</div>
-                <button onClick={onShowPlanner} className={`${styles.actionBtn} btn btn-primary`} style={{ backgroundColor: '#f59e0b' }}>
-                    <Sparkles size={16} /> My Day
-                </button>
-
-                <button onClick={onShowFollowUps} className={`${styles.actionBtn} btn btn-primary`} style={{ backgroundColor: '#02457A' }}>
-                    <Bell size={16} /> Follow-Ups
-                </button>
-
-                <button onClick={onShowTasks} className={`${styles.actionBtn} btn btn-primary`}>
-                    <ListFilter size={16} /> Tasks
-                </button>
-
-                {isAdmin && (
-                    <button onClick={onShowDashboard} className={`${styles.actionBtn} btn btn-primary`} style={{ backgroundColor: '#8b5cf6' }}>
-                        <LayoutDashboard size={16} /> Dashboard
+                {onBack && (
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="btn btn-outline"
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            marginRight: '8px'
+                        }}
+                    >
+                        <ArrowLeft size={16} />
+                        Back
                     </button>
                 )}
 
                 {isAdmin && (
-                    <button onClick={onNewClient} className={`${styles.actionBtn} btn btn-primary`}>
-                        <Plus size={16} /> New Client
+                    <button
+                        onClick={onShowDashboard}
+                        className={`${styles.actionBtn} btn btn-primary`}
+                        style={{ backgroundColor: '#8b5cf6' }}
+                    >
+                        <LayoutDashboard size={16} />
+                        Dashboard
                     </button>
                 )}
 
                 {isAdmin && (
-                    <button onClick={onExport} className={`${styles.actionBtn} btn btn-primary`} style={{ marginLeft: '0.5rem', backgroundColor: '#10b981' }}>
-                        <FileSpreadsheet size={16} /> Export to Excel
+                    <button
+                        onClick={onNewClient}
+                        className={`${styles.actionBtn} btn btn-primary`}
+                    >
+                        <Plus size={16} />
+                        New Client
                     </button>
                 )}
 
                 {isAdmin && (
-                    <button onClick={onManageUsers} className={`${styles.actionBtn} btn btn-primary`} style={{ marginLeft: '0.5rem', backgroundColor: '#6366f1' }}>
-                        <Users size={16} /> Manage Users
+                    <button
+                        onClick={onExport}
+                        className={`${styles.actionBtn} btn btn-primary`}
+                        style={{
+                            marginLeft: '0.5rem',
+                            backgroundColor: '#10b981'
+                        }}
+                    >
+                        <FileSpreadsheet size={16} />
+                        Export to Excel
+                    </button>
+                )}
+
+                {isAdmin && (
+                    <button
+                        onClick={onManageUsers}
+                        className={`${styles.actionBtn} btn btn-primary`}
+                        style={{
+                            marginLeft: '0.5rem',
+                            backgroundColor: '#6366f1'
+                        }}
+                    >
+                        <Users size={16} />
+                        Manage Users
                     </button>
                 )}
             </div>
 
             <div className={styles.right}>
-                {user && <ProductivityScore cards={allCards} userId={user.id} />}
+                {user && (
+                    <ProductivityScore
+                        cards={allCards}
+                        userId={user.id}
+                    />
+                )}
 
                 <div className={styles.profileWrapper} ref={dropdownRef}>
                     <button
@@ -144,12 +177,18 @@ const TopBar: React.FC<TopBarProps> = ({
                     </button>
 
                     {isDropdownOpen && (
-                        <div className={styles.dropdown} onClick={(e) => e.stopPropagation()}>
+                        <div
+                            className={styles.dropdown}
+                            onClick={(e) => e.stopPropagation()}
+                        >
                             <div className={styles.dropdownHeader}>
                                 Notifications
 
                                 {unreadCount > 0 && (
-                                    <button onClick={markAllAsRead} className={styles.markAllBtn}>
+                                    <button
+                                        onClick={markAllAsRead}
+                                        className={styles.markAllBtn}
+                                    >
                                         Mark all read
                                     </button>
                                 )}
@@ -172,9 +211,13 @@ const TopBar: React.FC<TopBarProps> = ({
                                                     n.cardTitle === 'New Task' ||
                                                     n.cardTitle.startsWith('Task Completed:')
                                                 ) {
-                                                    if (onShowTasks) onShowTasks();
+                                                    if (onShowTasks) {
+                                                        onShowTasks();
+                                                    }
                                                 } else {
-                                                    if (onOpenCard) onOpenCard(n.cardId);
+                                                    if (onOpenCard) {
+                                                        onOpenCard(n.cardId);
+                                                    }
                                                 }
 
                                                 setIsDropdownOpen(false);
@@ -210,10 +253,6 @@ const TopBar: React.FC<TopBarProps> = ({
                         </div>
                     )}
                 </div>
-
-                <button onClick={logout} className="btn btn-outline" style={{ fontSize: '0.875rem', padding: '0.4rem 0.8rem' }}>
-                    Logout
-                </button>
             </div>
         </div>
     );

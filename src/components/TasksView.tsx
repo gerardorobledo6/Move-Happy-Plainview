@@ -334,7 +334,7 @@ const getDaysOpen = (
         <div className={styles.container}>
             <div className={styles.header}>
                 <div className={styles.titleSection}>
-                    <button onClick={onBack} className={`${styles.backBtn} btn btn-outline`} style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem' }}>← Back to Dashboard</button>
+                    <button onClick={onBack} className={`${styles.backBtn} btn btn-outline`} style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem' }}>← Back</button>
                     <h2>Tasks</h2>
                 </div>
                 <div className={styles.totalCount}>

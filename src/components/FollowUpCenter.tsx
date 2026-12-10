@@ -561,7 +561,7 @@ const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
             <div className={styles.header}>
     <button className={styles.backBtn} onClick={onBack}>
         <ChevronLeft size={20} />
-        Back to Dashboard
+        Back
     </button>
 
     <div className={styles.headerContent}>

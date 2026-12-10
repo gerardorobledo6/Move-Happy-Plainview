@@ -124,3 +124,48 @@
     color: #7795A9;
     font-size: 11px;
 }
+.homeButton {
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(101, 213, 245, 0.25);
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.08);
+    color: #65D5F5;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.homeButton:hover {
+    background: rgba(56, 189, 248, 0.17);
+    border-color: rgba(101, 213, 245, 0.5);
+}
+
+.logoutButton {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 13px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #B5C9D8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.logoutButton:hover {
+    background: rgba(239, 68, 68, 0.13);
+    border-color: rgba(239, 68, 68, 0.30);
+    color: #FCA5A5;
+}

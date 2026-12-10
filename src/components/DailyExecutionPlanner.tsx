@@ -401,7 +401,7 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
             <div className={styles.header}>
     <div className={styles.titleArea}>
         <button onClick={onBack} className={`${styles.backBtn} btn btn-outline`}>
-            ← Back to Dashboard
+            ← Back
         </button>
 
         <div className={styles.titleContent}>
