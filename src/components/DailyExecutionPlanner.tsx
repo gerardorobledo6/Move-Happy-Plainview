@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import client from '../api/client';
 import { useExecutionPlanner, PlannedCard } from '../utils/useExecutionPlanner';
-import { Lane, User } from '../types';
+import { Lane, Card, User } from '../types';
 import styles from './DailyExecutionPlanner.module.css';
 import { Clock, Calendar, AlertCircle, Circle, CheckCircle2, Flame, AlertTriangle, PlayCircle, Sparkles, ShieldAlert, Phone, Mail, Zap } from 'lucide-react';
 
@@ -13,6 +13,56 @@ interface Props {
     onNavigate?: (view: 'followUps' | 'tasks') => void;
 }
 
+const getDateKey = (value?: string | Date | null): string | null => {
+    if (!value) return null;
+
+    const dateString = value instanceof Date
+        ? value.toISOString()
+        : value;
+
+    return dateString.slice(0, 10);
+};
+
+const isPrepWorkDue = (
+    card: Card,
+    laneTitle: string,
+    dateKey: string
+): boolean => {
+    if (!laneTitle.trim().toLowerCase().includes('prep')) {
+        return false;
+    }
+
+    const pickupDateKey = getDateKey(card.pickupDate);
+
+    if (!pickupDateKey) return false;
+
+    const selectedDate = new Date(`${dateKey}T00:00:00`);
+    const pickupDate = new Date(`${pickupDateKey}T00:00:00`);
+
+    if (
+        Number.isNaN(selectedDate.getTime()) ||
+        Number.isNaN(pickupDate.getTime())
+    ) {
+        return false;
+    }
+
+    const daysUntilPickup = Math.round(
+        (pickupDate.getTime() - selectedDate.getTime()) / 86400000
+    );
+
+    return daysUntilPickup <= 10;
+};
+
+const isCardInDailyAgenda = (
+    card: Card,
+    laneTitle: string,
+    dateKey: string
+): boolean => {
+    return (
+        getDateKey(card.plannedFinish) === dateKey ||
+        isPrepWorkDue(card, laneTitle, dateKey)
+    );
+};
 const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask, onNavigate }) => {
     
 const plan = useExecutionPlanner(lanes, currentUser);
@@ -56,11 +106,11 @@ useEffect(() => {
             }
 
             const startingCards = lanes.flatMap(lane =>
-                lane.cards.filter(card =>
-                    card.assignedUsers.some(user => user.id === currentUser.id) &&
-                    card.plannedFinish?.slice(0, 10) === selectedDate
-                )
-            );
+    lane.cards.filter(card =>
+        card.assignedUsers.some(user => user.id === currentUser.id) &&
+        isCardInDailyAgenda(card, lane.title, selectedDate)
+    )
+);
 
             const cardIds = startingCards.map(card => card.id);
 
@@ -93,12 +143,16 @@ useEffect(() => {
 const dailyProgress = useMemo(() => {
     const initial = initialCount ?? 0;
 
-    const currentCards = lanes.flatMap(lane => lane.cards);
-
     const pending = initialCardIds.filter(cardId => {
-        const card = currentCards.find(item => item.id === cardId);
+        for (const lane of lanes) {
+            const card = lane.cards.find(item => item.id === cardId);
 
-        return card?.plannedFinish?.slice(0, 10) === selectedDate;
+            if (card) {
+                return isCardInDailyAgenda(card, lane.title, selectedDate);
+            }
+        }
+
+        return false;
     }).length;
 
     const completed = Math.max(0, initial - pending);
@@ -113,8 +167,7 @@ const dailyProgress = useMemo(() => {
         completed,
         percentage
     };
-}, [initialCount, initialCardIds, lanes, selectedDate]);
-const processCounts = useMemo(() => {
+}, [initialCount, initialCardIds, lanes, selectedDate]);const processCounts = useMemo(() => {
     const processNames = [
         'Welcome',
         'Prep',
@@ -136,14 +189,13 @@ const processCounts = useMemo(() => {
         const count = matchingLane
             ? matchingLane.cards.filter(card =>
                 card.assignedUsers?.some(user => user.id === currentUser.id) &&
-                card.plannedFinish?.slice(0, 10) === selectedDate
+                isCardInDailyAgenda(card, matchingLane.title, selectedDate)
             ).length
             : 0;
 
         return { name, count };
     });
-}, [lanes, currentUser.id, selectedDate]);
-const followUpsCount = useMemo(() => {
+}, [lanes, currentUser.id, selectedDate]);const followUpsCount = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -227,7 +279,7 @@ const tasksPendingCount = useMemo(() => {
 }, [allTasks, currentUser.id]);
 const filteredPlan = useMemo(() => {
     const dateCards = plan.executionOrder.filter(card =>
-        card.plannedFinish?.slice(0, 10) === selectedDate
+        isCardInDailyAgenda(card, card.columnName, selectedDate)
     );
 
     const processCards = selectedProcess
@@ -246,7 +298,6 @@ const filteredPlan = useMemo(() => {
         normal: plan.normal.filter(card => visibleIds.has(card.id))
     };
 }, [plan, selectedDate, selectedProcess]);
-
     const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
     const handlePriorityToggle = (priority: 'URGENT' | 'HIGH' | 'NORMAL') => {
@@ -256,12 +307,17 @@ const filteredPlan = useMemo(() => {
     
 
 
-const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void; focused: boolean; onFocus: (id: string) => void }> = ({ card, onResolve, focused, onFocus }) => {
+const AgendaCard: React.FC<{
+    card: PlannedCard;
+    onResolve: (id: string) => void;
+    focused: boolean;
+    onFocus: (id: string) => void;
+    selectedDate: string;
+}> = ({ card, onResolve, focused, onFocus, selectedDate }) => {
     const [isResolving, setIsResolving] = useState(false);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-
     const pickup = card.pickupDate
         ? new Date(`${card.pickupDate.slice(0, 10)}T00:00:00`)
         : null;
@@ -285,7 +341,18 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
             : daysUntilPickup <= 2
                 ? '#d97706'
                 : '#475569';
+const followUpDateKey = getDateKey(card.plannedFinish);
 
+const isFollowUpOutdated = Boolean(
+    followUpDateKey && followUpDateKey < selectedDate
+);
+
+const outdatedDateLabel = followUpDateKey
+    ? new Date(`${followUpDateKey}T00:00:00`).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric'
+    })
+    : '';
     const handleResolve = (e: React.MouseEvent) => {
         e.stopPropagation();
         if (isResolving) return;
@@ -316,15 +383,34 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
     overflow: 'hidden'
 }}
         >
-            <strong style={{
-                fontSize: '12px',
-                color: '#1e293b',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis'
-            }}>
-                {card.title}
-            </strong>
+            <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    gap: '3px'
+}}>
+    <strong style={{
+        fontSize: '12px',
+        color: '#1e293b',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis'
+    }}>
+        {card.title}
+    </strong>
+
+    {isFollowUpOutdated && (
+        <span style={{
+            color: '#dc2626',
+            fontSize: '9px',
+            fontWeight: 800,
+            whiteSpace: 'nowrap'
+        }}>
+            <AlertCircle size={10} style={{ verticalAlign: 'middle', marginRight: '3px' }} />
+            Follow Up Date Outdated · {outdatedDateLabel}
+        </span>
+    )}
+</div>
 
             <span style={{
                 fontSize: '11px',
@@ -732,6 +818,7 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
                         onResolve={(id) => onResolveTask?.(id)}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
+selectedDate={selectedDate}
                     />
                 ))}
             </div>
@@ -760,6 +847,7 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
                         onResolve={(id) => onResolveTask?.(id)}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
+selectedDate={selectedDate}
                     />
                 ))}
             </div>
@@ -788,6 +876,7 @@ const AgendaCard: React.FC<{ card: PlannedCard; onResolve: (id: string) => void;
                         onResolve={(id) => onResolveTask?.(id)}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
+selectedDate={selectedDate}
                     />
                 ))}
             </div>

@@ -11,6 +11,7 @@ import userRoutes from './routes/userRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import taskRoutes from './routes/taskRoutes';
 import dailyAgendaRoutes from './routes/dailyAgendaRoutes';
+
 dotenv.config();
 
 const app = express();
@@ -31,6 +32,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/daily-agenda', dailyAgendaRoutes);
+
 app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
 });
@@ -60,16 +62,19 @@ const moveCompletedFollowUps = async () => {
             return;
         }
 
-        // Find active accounts whose Loading Confirmation Finish date has arrived
+        // Move eligible accounts to Del Live.
+        // Never override a manual lane movement.
         const result = await prisma.card.updateMany({
-           where: {
-    pickupDate: { not: null },
-    loadingFinish: {
-        not: null,
-        lte: endOfToday
-    },
-    laneId: { not: delLiveLane.id }
-},
+            where: {
+                pickupDate: { not: null },
+                loadingFinish: {
+                    not: null,
+                    lte: endOfToday
+                },
+                laneId: { not: delLiveLane.id },
+                resolvedAt: null,
+                manualLaneOverride: false
+            },
             data: {
                 laneId: delLiveLane.id
             }
@@ -97,7 +102,6 @@ const moveCardsByPickupDate = async () => {
         const timeZone = 'America/Mexico_City';
 
         // Convert a date to a calendar-day number in Mexico City.
-        // This avoids problems caused by UTC hours and daylight changes.
         const getMexicoDayNumber = (date: Date): number => {
             const parts = new Intl.DateTimeFormat('en-CA', {
                 timeZone,
@@ -116,12 +120,12 @@ const moveCardsByPickupDate = async () => {
         const todayNumber = getMexicoDayNumber(new Date());
 
         const requiredLaneTitles = [
-    'Welcome',
-    'Prep',
-    'Premove',
-    'PU live',
-    'fu1'
-];
+            'Welcome',
+            'Prep',
+            'Premove',
+            'PU live',
+            'fu1'
+        ];
 
         // Find the workflow lanes.
         const lanes = await prisma.lane.findMany({
@@ -150,11 +154,11 @@ const moveCardsByPickupDate = async () => {
         const prepId = laneByTitle.get('Prep')!.id;
         const premoveId = laneByTitle.get('Premove')!.id;
         const puLiveId = laneByTitle.get('PU live')!.id;
-const fu1Id = laneByTitle.get('fu1')!.id;
+        const fu1Id = laneByTitle.get('fu1')!.id;
 
         // Only check cards currently in the first four workflow stages.
-        // Completed cards and cards already in later stages are excluded.
-                const cards = await prisma.card.findMany({
+        // Completed cards and manually moved cards are excluded.
+        const cards = await prisma.card.findMany({
             where: {
                 laneId: {
                     in: [welcomeId, prepId, premoveId, puLiveId]
@@ -176,15 +180,14 @@ const fu1Id = laneByTitle.get('fu1')!.id;
         for (const card of cards) {
             if (!card.pickupDate) continue;
 
-            // Pickup Date is stored as a calendar date in UTC.
-// Read its UTC date components to avoid subtracting one day in Mexico.
-const pickupDayNumber = Date.UTC(
-    card.pickupDate.getUTCFullYear(),
-    card.pickupDate.getUTCMonth(),
-    card.pickupDate.getUTCDate()
-) / 86400000;
+            // Read the UTC calendar date stored for Pickup Date.
+            const pickupDayNumber = Date.UTC(
+                card.pickupDate.getUTCFullYear(),
+                card.pickupDate.getUTCMonth(),
+                card.pickupDate.getUTCDate()
+            ) / 86400000;
 
-const daysRemaining = pickupDayNumber - todayNumber;
+            const daysRemaining = pickupDayNumber - todayNumber;
 
             let destinationLaneId: string;
 
@@ -204,8 +207,9 @@ const daysRemaining = pickupDayNumber - todayNumber;
             // Do nothing if the card is already in the correct lane.
             if (card.laneId === destinationLaneId) continue;
 
-            // Update only if the card is still in the lane we originally read.
-                        const result = await prisma.card.updateMany({
+            // Update only if the card is still in the original lane
+            // and has not been manually moved.
+            const result = await prisma.card.updateMany({
                 where: {
                     id: card.id,
                     laneId: card.laneId,
@@ -231,6 +235,7 @@ const daysRemaining = pickupDayNumber - todayNumber;
         isMovingCardsByPickupDate = false;
     }
 };
+
 // Run automations once when the server starts
 moveCompletedFollowUps();
 moveCardsByPickupDate();
