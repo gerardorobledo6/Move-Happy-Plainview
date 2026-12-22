@@ -132,18 +132,18 @@ model Task {
 }
 
 model DailyAgendaSnapshot {
-  id           String   @id @default(cuid())
-  userId       String
-  dateKey      String
-  cardIds      String[] @default([])
-  initialCount Int
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                String   @id @default(cuid())
+  userId            String
+  dateKey           String
+  cardIds           String[] @default([])
+  completedCardIds  String[] @default([])
+  initialCount      Int
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   @@unique([userId, dateKey])
   @@index([dateKey])
 }
-
 model EmailConnection {
   id                    String   @id @default(uuid())
   userId                String   @unique

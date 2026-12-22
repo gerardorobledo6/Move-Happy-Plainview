@@ -79,6 +79,7 @@ const [selectedDate, setSelectedDate] = useState(() => {
 
 const [initialCount, setInitialCount] = useState<number | null>(null);
 const [initialCardIds, setInitialCardIds] = useState<string[]>([]);
+const [completedCardIds, setCompletedCardIds] = useState<string[]>([]);
 const [snapshotLoading, setSnapshotLoading] = useState(false);
 
 
@@ -90,7 +91,8 @@ useEffect(() => {
     const loadDailySnapshot = async () => {
         setSnapshotLoading(true);
         setInitialCount(null);
-        setInitialCardIds([]);
+setInitialCardIds([]);
+setCompletedCardIds([]);
 
         try {
             const response = await client.get('/daily-agenda/snapshot', {
@@ -100,10 +102,11 @@ useEffect(() => {
             if (cancelled) return;
 
             if (response.data) {
-                setInitialCount(response.data.initialCount);
-                setInitialCardIds(response.data.cardIds || []);
-                return;
-            }
+    setInitialCount(response.data.initialCount);
+    setInitialCardIds(response.data.cardIds || []);
+    setCompletedCardIds(response.data.completedCardIds || []);
+    return;
+}
 
             const startingCards = lanes.flatMap(lane =>
     lane.cards.filter(card =>
@@ -122,7 +125,8 @@ useEffect(() => {
             if (cancelled) return;
 
             setInitialCount(saveResponse.data.initialCount);
-            setInitialCardIds(saveResponse.data.cardIds || cardIds);
+setInitialCardIds(saveResponse.data.cardIds || cardIds);
+setCompletedCardIds(saveResponse.data.completedCardIds || []);
 
         } catch (error) {
             console.error('Failed to load daily agenda snapshot:', error);
@@ -140,22 +144,15 @@ useEffect(() => {
     };
 }, [currentUser?.id, selectedDate, lanes]);
 
+
 const dailyProgress = useMemo(() => {
     const initial = initialCount ?? 0;
 
-    const pending = initialCardIds.filter(cardId => {
-        for (const lane of lanes) {
-            const card = lane.cards.find(item => item.id === cardId);
+    const completed = initialCardIds.filter(cardId =>
+        completedCardIds.includes(cardId)
+    ).length;
 
-            if (card) {
-                return isCardInDailyAgenda(card, lane.title, selectedDate);
-            }
-        }
-
-        return false;
-    }).length;
-
-    const completed = Math.max(0, initial - pending);
+    const pending = Math.max(0, initial - completed);
 
     const percentage = initial > 0
         ? Math.round((completed / initial) * 100)
@@ -167,7 +164,7 @@ const dailyProgress = useMemo(() => {
         completed,
         percentage
     };
-}, [initialCount, initialCardIds, lanes, selectedDate]);const processCounts = useMemo(() => {
+}, [initialCount, initialCardIds, completedCardIds]);const processCounts = useMemo(() => {
     const processNames = [
         'Welcome',
         'Prep',
@@ -187,37 +184,54 @@ const dailyProgress = useMemo(() => {
         );
 
         const count = matchingLane
-            ? matchingLane.cards.filter(card =>
-                card.assignedUsers?.some(user => user.id === currentUser.id) &&
-                isCardInDailyAgenda(card, matchingLane.title, selectedDate)
-            ).length
-            : 0;
+    ? matchingLane.cards.filter(card =>
+        card.assignedUsers?.some(user => user.id === currentUser.id) &&
+        isCardInDailyAgenda(card, matchingLane.title, selectedDate) &&
+        !completedCardIds.includes(card.id)
+    ).length
+    : 0;
 
         return { name, count };
     });
-}, [lanes, currentUser.id, selectedDate]);const followUpsCount = useMemo(() => {
+}, [lanes, currentUser.id, selectedDate, completedCardIds]);
+
+const followUpsCount = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     return lanes.reduce((total, lane) => {
-        if (lane.title.trim().toLowerCase() === 'del live') {
+        const isCompleteLane = [
+            'del live',
+            'with claim',
+            'finished'
+        ].includes(lane.title.trim().toLowerCase());
+
+        if (isCompleteLane) {
             return total;
         }
 
         const pendingFollowUps = lane.cards.filter(card => {
-            if (!card.pickupDate || card.resolvedAt) return false;
+            if (!card.pickupDate) return false;
+
+            if (card.resolvedAt) return false;
 
             const isAssigned = card.assignedUsers?.some(
-                user => user.id === currentUser.id
+                user => user.id === currentUser?.id
             );
 
             if (!isAssigned) return false;
 
-            let baseDate = new Date(card.pickupDate);
+            const pickupDate = new Date(
+                card.pickupDate.toString().slice(0, 10) + 'T00:00:00'
+            );
 
-            if (card.followUp?.lastFollowUpDate) {
-                baseDate = new Date(card.followUp.lastFollowUpDate);
-            } else if (card.comments?.length) {
+            let lastFollowUpDate: Date | null = null;
+
+            if (card.followUp) {
+                lastFollowUpDate = new Date(
+                    card.followUp.lastFollowUpDate
+                );
+            } else if (card.comments && card.comments.length > 0) {
                 const followUpComments = card.comments
                     .filter(comment =>
                         comment.content.startsWith('✅ Follow-up completed')
@@ -231,28 +245,40 @@ const dailyProgress = useMemo(() => {
                     const latestComment = followUpComments[0];
                     const parts = latestComment.content.split(': ');
 
-                    if (parts.length > 1 && /^\d{4}-\d{2}-\d{2}$/.test(parts[1])) {
-                        const [year, month, day] = parts[1].split('-').map(Number);
-                        baseDate = new Date(year, month - 1, day);
+                    if (
+                        parts.length > 1 &&
+                        /^\d{4}-\d{2}-\d{2}$/.test(parts[1])
+                    ) {
+                        const [year, month, day] = parts[1]
+                            .split('-')
+                            .map(Number);
+
+                        lastFollowUpDate = new Date(
+                            year,
+                            month - 1,
+                            day
+                        );
                     } else {
-                        baseDate = new Date(latestComment.createdAt);
+                        lastFollowUpDate = new Date(
+                            latestComment.createdAt
+                        );
                     }
                 }
             }
 
-            baseDate.setHours(0, 0, 0, 0);
+            const baseDate = lastFollowUpDate || pickupDate;
 
-            const daysSinceFollowUp = Math.floor(
+            const daysSinceLastFollowUp = Math.floor(
                 (today.getTime() - baseDate.getTime()) /
                 (1000 * 60 * 60 * 24)
             );
 
-            return daysSinceFollowUp >= 7;
+            return daysSinceLastFollowUp >= 7;
         });
 
         return total + pendingFollowUps.length;
     }, 0);
-}, [lanes, currentUser.id]);
+}, [lanes, currentUser?.id]);
 const [allTasks, setAllTasks] = useState<any[]>([]);
 
 useEffect(() => {
@@ -279,8 +305,9 @@ const tasksPendingCount = useMemo(() => {
 }, [allTasks, currentUser.id]);
 const filteredPlan = useMemo(() => {
     const dateCards = plan.executionOrder.filter(card =>
-        isCardInDailyAgenda(card, card.columnName, selectedDate)
-    );
+    isCardInDailyAgenda(card, card.columnName, selectedDate) &&
+    !completedCardIds.includes(card.id)
+);
 
     const processCards = selectedProcess
         ? dateCards.filter(card =>
@@ -297,7 +324,7 @@ const filteredPlan = useMemo(() => {
         high: plan.high.filter(card => visibleIds.has(card.id)),
         normal: plan.normal.filter(card => visibleIds.has(card.id))
     };
-}, [plan, selectedDate, selectedProcess]);
+}, [plan, selectedDate, selectedProcess, completedCardIds]);
     const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
     const handlePriorityToggle = (priority: 'URGENT' | 'HIGH' | 'NORMAL') => {
@@ -309,7 +336,7 @@ const filteredPlan = useMemo(() => {
 
 const AgendaCard: React.FC<{
     card: PlannedCard;
-    onResolve: (id: string) => void;
+    onResolve: (id: string) => void | Promise<void>;
     focused: boolean;
     onFocus: (id: string) => void;
     selectedDate: string;
@@ -353,13 +380,19 @@ const outdatedDateLabel = followUpDateKey
         day: 'numeric'
     })
     : '';
-    const handleResolve = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (isResolving) return;
+    const handleResolve = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isResolving) return;
 
-        setIsResolving(true);
-        setTimeout(() => onResolve(card.id), 300);
-    };
+    setIsResolving(true);
+
+    try {
+        await onResolve(card.id);
+    } catch (error) {
+        console.error('Failed to complete daily agenda card:', error);
+        setIsResolving(false);
+    }
+};
 
     return (
         <div
@@ -815,7 +848,18 @@ const outdatedDateLabel = followUpDateKey
                     <AgendaCard
                         key={card.id}
                         card={card}
-                        onResolve={(id) => onResolveTask?.(id)}
+                        onResolve={async (id) => {
+    await client.post('/daily-agenda/complete-card', {
+        dateKey: selectedDate,
+        cardId: id
+    });
+
+    setCompletedCardIds(prev =>
+    prev.includes(id) ? prev : [...prev, id]
+);
+
+onResolveTask?.(id);
+}}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
 selectedDate={selectedDate}
@@ -844,7 +888,18 @@ selectedDate={selectedDate}
                     <AgendaCard
                         key={card.id}
                         card={card}
-                        onResolve={(id) => onResolveTask?.(id)}
+                        onResolve={async (id) => {
+    await client.post('/daily-agenda/complete-card', {
+        dateKey: selectedDate,
+        cardId: id
+    });
+
+    setCompletedCardIds(prev =>
+    prev.includes(id) ? prev : [...prev, id]
+);
+
+onResolveTask?.(id);
+}}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
 selectedDate={selectedDate}
@@ -873,7 +928,18 @@ selectedDate={selectedDate}
                     <AgendaCard
                         key={card.id}
                         card={card}
-                        onResolve={(id) => onResolveTask?.(id)}
+                        onResolve={async (id) => {
+    await client.post('/daily-agenda/complete-card', {
+        dateKey: selectedDate,
+        cardId: id
+    });
+
+    setCompletedCardIds(prev =>
+    prev.includes(id) ? prev : [...prev, id]
+);
+
+onResolveTask?.(id);
+}}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
 selectedDate={selectedDate}

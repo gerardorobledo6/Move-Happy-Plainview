@@ -571,33 +571,33 @@ const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
         </div>
 
         <div className={styles.kpiContainer}>
-            <div className={`${styles.kpiCard} ${styles.urgentKpi}`}>
-                <div className={styles.kpiInner}>
-                    <span className={styles.kpiValue}>
-                        {activeItems.filter(item => item.status === 'Urgent Follow Up').length}
-                    </span>
-                    <span className={styles.kpiLabel}>Urgent Follow Up</span>
-                </div>
-            </div>
-
-            <div className={`${styles.kpiCard} ${styles.needsFollowUpKpi}`}>
-                <div className={styles.kpiInner}>
-                    <span className={styles.kpiValue}>
-                        {activeItems.filter(item => item.status === 'Needs Follow Up').length}
-                    </span>
-                    <span className={styles.kpiLabel}>Needs Follow Up</span>
-                </div>
-            </div>
-
-            <div className={`${styles.kpiCard} ${styles.upToDateKpi}`}>
-                <div className={styles.kpiInner}>
-                    <span className={styles.kpiValue}>
-                        {activeItems.filter(item => item.status === 'Up to Date').length}
-                    </span>
-                    <span className={styles.kpiLabel}>Up to Date</span>
-                </div>
-            </div>
+    <div className={`${styles.kpiCard} ${styles.urgentKpi}`}>
+        <div className={styles.kpiInner}>
+            <span className={styles.kpiValue}>
+                {filteredActiveItems.filter(item => item.status === 'Urgent Follow Up').length}
+            </span>
+            <span className={styles.kpiLabel}>Urgent Follow Up</span>
         </div>
+    </div>
+
+    <div className={`${styles.kpiCard} ${styles.needsFollowUpKpi}`}>
+        <div className={styles.kpiInner}>
+            <span className={styles.kpiValue}>
+                {filteredActiveItems.filter(item => item.status === 'Needs Follow Up').length}
+            </span>
+            <span className={styles.kpiLabel}>Needs Follow Up</span>
+        </div>
+    </div>
+
+    <div className={`${styles.kpiCard} ${styles.upToDateKpi}`}>
+        <div className={styles.kpiInner}>
+            <span className={styles.kpiValue}>
+                {filteredActiveItems.filter(item => item.status === 'Up to Date').length}
+            </span>
+            <span className={styles.kpiLabel}>Up to Date</span>
+        </div>
+    </div>
+</div>
     </div>
 </div>
 
