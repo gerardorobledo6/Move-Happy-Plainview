@@ -67,9 +67,9 @@ const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
         now.setHours(0, 0, 0, 0);
 
         lanes.forEach(lane => {
-            const isCompleteLane = ['del live', 'with claim', 'finished'].includes(
-    lane.title.trim().toLowerCase()
-);
+            const isCompleteLane = ['lc', 'del live', 'with claim', 'finished'].includes(
+                lane.title.trim().toLowerCase()
+            );
 
             lane.cards.forEach(card => {
                 if (!card.pickupDate) return;
@@ -597,7 +597,7 @@ const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
             <span className={styles.kpiLabel}>Up to Date</span>
         </div>
     </div>
-</div>
+</div>	
     </div>
 </div>
 
@@ -676,10 +676,10 @@ const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
                                 : 'No Complete Jobs Yet'}
                         </h2>
 
-                        <p>
+                                                <p>
                             {activeTab === 'active'
                                 ? 'There are no active follow-ups matching your current filters.'
-                                : 'There are no accounts in Del Live matching your current filters.'}
+                                : 'There are no completed jobs matching your current filters.'}
                         </p>
                     </div>
                 ) : (

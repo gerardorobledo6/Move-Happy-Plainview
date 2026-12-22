@@ -84,10 +84,14 @@ export const updateCard = async (req: Request, res: Response): Promise<void> => 
     const assignedUserIds = req.body.assignedUserIds as string[] | undefined;
 
         try {
-        // Get the current lane before applying the update
+                // Get the current lane and loading dates before applying the update
         const currentCard = await prisma.card.findUnique({
             where: { id },
-            select: { laneId: true }
+            select: {
+                laneId: true,
+                loadingStart: true,
+                loadingFinish: true
+            }
         });
 
         if (!currentCard) {
@@ -97,8 +101,8 @@ export const updateCard = async (req: Request, res: Response): Promise<void> => 
 
         // Build the data object dynamically to avoid overwriting with undefined
         const data: any = {};
-        
-                if (laneId !== undefined) {
+
+        if (laneId !== undefined) {
             data.laneId = laneId;
 
             // Activate manual override only when the card actually changes lanes
@@ -114,11 +118,12 @@ export const updateCard = async (req: Request, res: Response): Promise<void> => 
                 data.resolvedAt = null;
             }
         }
+
         if (description !== undefined) data.description = description;
         if (orderNumber !== undefined) data.orderNumber = orderNumber;
         if (priority !== undefined) data.priority = priority;
         if (status !== undefined) data.status = status;
-        
+
         // Explicitly handle dates to allow clearing (null) or updating
         if (plannedStart !== undefined) {
             data.plannedStart = plannedStart ? new Date(plannedStart) : null;
@@ -134,6 +139,74 @@ export const updateCard = async (req: Request, res: Response): Promise<void> => 
         }
         if (loadingFinish !== undefined) {
             data.loadingFinish = loadingFinish ? new Date(loadingFinish) : null;
+        }
+
+        // Get current and destination lane names
+        const currentLane = await prisma.lane.findUnique({
+            where: { id: currentCard.laneId }
+        });
+
+        const destinationLane = laneId
+            ? await prisma.lane.findUnique({ where: { id: laneId } })
+            : null;
+
+        const currentLaneName = currentLane?.title.toLowerCase().replace(/\s+/g, '');
+        const destinationLaneName = destinationLane?.title.toLowerCase().replace(/\s+/g, '');
+
+        // Update Follow-Up dates when manually moving FU1 -> FU2 or FU2 -> FU3
+        if (
+            laneId !== undefined &&
+            currentLaneName &&
+            destinationLaneName &&
+            (
+                (currentLaneName === 'fu1' && destinationLaneName === 'fu2') ||
+                (currentLaneName === 'fu2' && destinationLaneName === 'fu3')
+            )
+        ) {
+            const lastDate = new Date();
+            const nextDate = new Date(lastDate);
+            nextDate.setDate(nextDate.getDate() + 7);
+
+            await prisma.followUp.upsert({
+                where: { cardId: id },
+                update: {
+                    lastFollowUpDate: lastDate,
+                    nextFollowUpDate: nextDate
+                },
+                create: {
+                    cardId: id,
+                    lastFollowUpDate: lastDate,
+                    nextFollowUpDate: nextDate
+                }
+            });
+        }
+
+        // Automatically move FU3 cards to LC when either Loading Confirmation date exists
+        const effectiveLoadingStart = loadingStart !== undefined
+            ? (loadingStart ? new Date(loadingStart) : null)
+            : currentCard.loadingStart;
+
+        const effectiveLoadingFinish = loadingFinish !== undefined
+            ? (loadingFinish ? new Date(loadingFinish) : null)
+            : currentCard.loadingFinish;
+
+        if (
+            currentLaneName === 'fu3' &&
+            (laneId === undefined || laneId === currentCard.laneId) &&
+            (effectiveLoadingStart || effectiveLoadingFinish)
+        ) {
+            const allLanes = await prisma.lane.findMany({
+                select: { id: true, title: true }
+            });
+
+            const lcLane = allLanes.find(
+                lane => lane.title.toLowerCase().replace(/\s+/g, '') === 'lc'
+            );
+
+            if (lcLane) {
+                data.laneId = lcLane.id;
+                data.manualLaneOverride = true;
+            }
         }
 
         let newAssignees: string[] = [];
@@ -238,6 +311,20 @@ export const updateFollowUp = async (req: Request, res: Response): Promise<void>
     const { lastFollowUpDate, nextFollowUpDate } = req.body;
 
     try {
+        const card = await prisma.card.findUnique({
+            where: { id: cardId },
+            select: {
+                laneId: true,
+                loadingStart: true,
+                loadingFinish: true
+            }
+        });
+
+        if (!card) {
+            res.status(404).json({ error: 'Card not found' });
+            return;
+        }
+
         const followUp = await prisma.followUp.upsert({
             where: { cardId },
             update: {
@@ -250,10 +337,55 @@ export const updateFollowUp = async (req: Request, res: Response): Promise<void>
                 nextFollowUpDate: new Date(nextFollowUpDate)
             }
         });
+
+        const lanes = await prisma.lane.findMany({
+            select: {
+                id: true,
+                title: true
+            }
+        });
+
+        const currentLane = lanes.find(lane => lane.id === card.laneId);
+
+        if (currentLane) {
+            const currentLaneName = currentLane.title
+                .toLowerCase()
+                .replace(/\s+/g, '');
+
+            let targetLaneName: string | null = null;
+
+            if (currentLaneName === 'fu1') {
+                targetLaneName = 'fu2';
+            } else if (currentLaneName === 'fu2') {
+                targetLaneName = 'fu3';
+            } else if (
+                currentLaneName === 'fu3' &&
+                (card.loadingStart || card.loadingFinish)
+            ) {
+                targetLaneName = 'lc';
+            }
+
+            if (targetLaneName) {
+                const targetLane = lanes.find(
+                    lane =>
+                        lane.title.toLowerCase().replace(/\s+/g, '') === targetLaneName
+                );
+
+                if (targetLane) {
+                    await prisma.card.update({
+                        where: { id: cardId },
+                        data: {
+                            laneId: targetLane.id,
+                            manualLaneOverride: true
+                        }
+                    });
+                }
+            }
+        }
+
         res.json(followUp);
     } catch (error) {
         console.error("Error upserting follow up:", error);
         res.status(500).json({ error: 'Failed to update follow up' });
     }
 };
-
