@@ -85,13 +85,15 @@ export const updateCard = async (req: Request, res: Response): Promise<void> => 
 
         try {
                         // Get the current lane and follow-up date before applying the update
-        const currentCard = await prisma.card.findUnique({
-            where: { id },
-            select: {
-                laneId: true,
-                plannedFinish: true
-            }
-        });
+const currentCard = await prisma.card.findUnique({
+    where: { id },
+    select: {
+        laneId: true,
+        plannedFinish: true,
+        loadingStart: true,
+        loadingFinish: true
+    }
+});
 
         if (!currentCard) {
             res.status(404).json({ error: 'Card not found' });
