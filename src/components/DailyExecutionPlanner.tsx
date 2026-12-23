@@ -397,8 +397,9 @@ const outdatedDateLabel = followUpDateKey
 
     try {
         await onResolve(card.id);
-    } catch (error) {
+        } catch (error: any) {
         console.error('Failed to complete daily agenda card:', error);
+        console.error('BACKEND RESPONSE:', error.response?.data);
         setIsResolving(false);
     }
 };
@@ -587,12 +588,16 @@ const outdatedDateLabel = followUpDateKey
                         </div>
 
                         <div style={{
-                display: 'grid',
-                gridTemplateColumns: '320px minmax(0, 1fr)',
-                gap: '16px',
-                alignItems: 'start',
-                width: '100%'
-            }}>
+    display: 'grid',
+    gridTemplateColumns: '320px minmax(0, 1fr)',
+    gridTemplateRows: 'minmax(0, 1fr)',
+    gap: '16px',
+    alignItems: 'stretch',
+    width: '100%',
+    flex: 1,
+    minHeight: 0,
+    overflow: 'hidden'
+}}>
                         
                 <div style={{
                     background: '#ffffff',
@@ -866,8 +871,6 @@ const outdatedDateLabel = followUpDateKey
     setCompletedCardIds(prev =>
     prev.includes(id) ? prev : [...prev, id]
 );
-
-onResolveTask?.(id);
 }}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
@@ -906,8 +909,6 @@ selectedDate={selectedDate}
     setCompletedCardIds(prev =>
     prev.includes(id) ? prev : [...prev, id]
 );
-
-onResolveTask?.(id);
 }}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
@@ -946,8 +947,6 @@ selectedDate={selectedDate}
     setCompletedCardIds(prev =>
     prev.includes(id) ? prev : [...prev, id]
 );
-
-onResolveTask?.(id);
 }}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
