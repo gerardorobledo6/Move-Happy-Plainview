@@ -80,8 +80,8 @@ const [selectedDate, setSelectedDate] = useState(() => {
 const [initialCount, setInitialCount] = useState<number | null>(null);
 const [initialCardIds, setInitialCardIds] = useState<string[]>([]);
 const [completedCardIds, setCompletedCardIds] = useState<string[]>([]);
+const [rescheduledCardIds, setRescheduledCardIds] = useState<string[]>([]);
 const [snapshotLoading, setSnapshotLoading] = useState(false);
-
 
 useEffect(() => {
     if (!currentUser?.id || !selectedDate || lanes.length === 0) return;
@@ -91,8 +91,9 @@ useEffect(() => {
     const loadDailySnapshot = async () => {
         setSnapshotLoading(true);
         setInitialCount(null);
-setInitialCardIds([]);
-setCompletedCardIds([]);
+        setInitialCardIds([]);
+        setCompletedCardIds([]);
+        setRescheduledCardIds([]);
 
         try {
             const response = await client.get('/daily-agenda/snapshot', {
@@ -102,18 +103,19 @@ setCompletedCardIds([]);
             if (cancelled) return;
 
             if (response.data) {
-    setInitialCount(response.data.initialCount);
-    setInitialCardIds(response.data.cardIds || []);
-    setCompletedCardIds(response.data.completedCardIds || []);
-    return;
-}
+                setInitialCount(response.data.initialCount);
+                setInitialCardIds(response.data.cardIds || []);
+                setCompletedCardIds(response.data.completedCardIds || []);
+                setRescheduledCardIds(response.data.rescheduledCardIds || []);
+                return;
+            }
 
             const startingCards = lanes.flatMap(lane =>
-    lane.cards.filter(card =>
-        card.assignedUsers.some(user => user.id === currentUser.id) &&
-        isCardInDailyAgenda(card, lane.title, selectedDate)
-    )
-);
+                lane.cards.filter(card =>
+                    card.assignedUsers.some(user => user.id === currentUser.id) &&
+                    isCardInDailyAgenda(card, lane.title, selectedDate)
+                )
+            );
 
             const cardIds = startingCards.map(card => card.id);
 
@@ -125,8 +127,9 @@ setCompletedCardIds([]);
             if (cancelled) return;
 
             setInitialCount(saveResponse.data.initialCount);
-setInitialCardIds(saveResponse.data.cardIds || cardIds);
-setCompletedCardIds(saveResponse.data.completedCardIds || []);
+            setInitialCardIds(saveResponse.data.cardIds || cardIds);
+            setCompletedCardIds(saveResponse.data.completedCardIds || []);
+            setRescheduledCardIds(saveResponse.data.rescheduledCardIds || []);
 
         } catch (error) {
             console.error('Failed to load daily agenda snapshot:', error);
@@ -144,7 +147,6 @@ setCompletedCardIds(saveResponse.data.completedCardIds || []);
     };
 }, [currentUser?.id, selectedDate, lanes]);
 
-
 const dailyProgress = useMemo(() => {
     const initial = initialCount ?? 0;
 
@@ -152,19 +154,26 @@ const dailyProgress = useMemo(() => {
         completedCardIds.includes(cardId)
     ).length;
 
-    const pending = Math.max(0, initial - completed);
+    const rescheduledPending = rescheduledCardIds.filter(cardId =>
+        initialCardIds.includes(cardId) &&
+        !completedCardIds.includes(cardId)
+    ).length;
 
-    const percentage = initial > 0
-        ? Math.round((completed / initial) * 100)
+    const eligible = Math.max(0, initial - rescheduledPending);
+    const pending = Math.max(0, eligible - completed);
+
+    const percentage = eligible > 0
+        ? Math.round((completed / eligible) * 100)
         : 0;
 
     return {
         initial,
+        eligible,
         pending,
         completed,
         percentage
     };
-}, [initialCount, initialCardIds, completedCardIds]);const processCounts = useMemo(() => {
+}, [initialCount, initialCardIds, completedCardIds, rescheduledCardIds]);const processCounts = useMemo(() => {
     const processNames = [
         'Welcome',
         'Prep',

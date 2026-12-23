@@ -132,14 +132,15 @@ model Task {
 }
 
 model DailyAgendaSnapshot {
-  id                String   @id @default(cuid())
-  userId            String
-  dateKey           String
-  cardIds           String[] @default([])
-  completedCardIds  String[] @default([])
-  initialCount      Int
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  userId              String
+  dateKey             String
+  cardIds             String[] @default([])
+  completedCardIds    String[] @default([])
+  rescheduledCardIds  String[] @default([])
+  initialCount        Int
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   @@unique([userId, dateKey])
   @@index([dateKey])
