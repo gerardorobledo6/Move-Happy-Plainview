@@ -270,6 +270,43 @@ const currentCard = await prisma.card.findUnique({
                         previousDateKey === todayInMexico ||
                         snapshot.rescheduledCardIds.includes(id)
                     )
+                        // Track daily agenda rescheduling and manual completion
+        const todayInMexico = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'America/Mexico_City',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).format(new Date());
+
+        // Track rescheduled cards
+        if (plannedFinish !== undefined) {
+            const userId = (req as any).userId as string;
+
+            const previousDateKey = currentCard.plannedFinish
+                ? currentCard.plannedFinish.toISOString().slice(0, 10)
+                : null;
+
+            const newDateKey = plannedFinish
+                ? new Date(plannedFinish).toISOString().slice(0, 10)
+                : null;
+
+            if (userId) {
+                const snapshot = await prisma.dailyAgendaSnapshot.findUnique({
+                    where: {
+                        userId_dateKey: {
+                            userId,
+                            dateKey: todayInMexico
+                        }
+                    }
+                });
+
+                if (
+                    snapshot &&
+                    snapshot.cardIds.includes(id) &&
+                    (
+                        previousDateKey === todayInMexico ||
+                        snapshot.rescheduledCardIds.includes(id)
+                    )
                 ) {
                     const rescheduledCardIds = newDateKey === todayInMexico
                         ? snapshot.rescheduledCardIds.filter(cardId => cardId !== id)
@@ -289,6 +326,42 @@ const currentCard = await prisma.card.findUnique({
                         }
                     });
                 }
+            }
+        }
+
+        // Count a manually moved card as completed in today's My Day
+        if (
+            laneId !== undefined &&
+            currentCard.laneId !== laneId
+        ) {
+            const snapshots = await prisma.dailyAgendaSnapshot.findMany({
+                where: {
+                    dateKey: todayInMexico,
+                    cardIds: {
+                        has: id
+                    }
+                }
+            });
+
+            for (const snapshot of snapshots) {
+                if (snapshot.completedCardIds.includes(id)) {
+                    continue;
+                }
+
+                await prisma.dailyAgendaSnapshot.update({
+                    where: {
+                        userId_dateKey: {
+                            userId: snapshot.userId,
+                            dateKey: todayInMexico
+                        }
+                    },
+                    data: {
+                        completedCardIds: [
+                            ...snapshot.completedCardIds,
+                            id
+                        ]
+                    }
+                });
             }
         }
         // Create notifications for newly assigned users
