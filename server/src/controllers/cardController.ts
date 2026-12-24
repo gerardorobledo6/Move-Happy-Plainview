@@ -188,12 +188,12 @@ const currentCard = await prisma.card.findUnique({
             : currentCard.loadingStart;
 
         const effectiveLoadingFinish = loadingFinish !== undefined
-            ? (loadingFinish ? new Date(loadingFinish) : null)
-            : currentCard.loadingFinish;
+                   // Automatically move cards to LC when either Loading Confirmation date is added
+        const loadingConfirmationUpdated =
+            loadingStart !== undefined || loadingFinish !== undefined;
 
         if (
-            currentLaneName === 'fu3' &&
-            (laneId === undefined || laneId === currentCard.laneId) &&
+            loadingConfirmationUpdated &&
             (effectiveLoadingStart || effectiveLoadingFinish)
         ) {
             const allLanes = await prisma.lane.findMany({

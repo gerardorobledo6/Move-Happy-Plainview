@@ -55,8 +55,8 @@ export const useExecutionPlanner = (lanes: Lane[], currentUser: User | null): Da
                 // Assume 1.5 hours if estimatedHours is not explicitly set in the future
                 const estimatedHours = (card as any).estimatedHours || 1.5;
                 
-                let score = 0;
-                let workflowStatusLabel = "Pending";
+                               let score = 0;
+                let workflowStatusLabel = `Pending ${lane.title}`;
                 let timeContext = "No date set";
                 let aiUrgencyExplanation = "Normal priority based on standard workflow rules";
                 const now = new Date();
