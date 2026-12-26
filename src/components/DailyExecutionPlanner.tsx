@@ -3,7 +3,8 @@ import client from '../api/client';
 import { useExecutionPlanner, PlannedCard } from '../utils/useExecutionPlanner';
 import { Lane, Card, User } from '../types';
 import styles from './DailyExecutionPlanner.module.css';
-import { Clock, Calendar, AlertCircle, Circle, CheckCircle2, Flame, AlertTriangle, PlayCircle, Sparkles, ShieldAlert, Phone, Mail, Zap } from 'lucide-react';
+import calendarStyles from './FollowUpCenter.module.css';
+import { Clock, Calendar, ChevronLeft, ChevronRight, AlertCircle, Circle, CheckCircle2, Flame, AlertTriangle, PlayCircle, Sparkles, ShieldAlert, Phone, Mail, Zap } from 'lucide-react';
 
 interface Props {
     lanes: Lane[];
@@ -11,8 +12,8 @@ interface Props {
     onBack: () => void;
     onResolveTask?: (taskId: string) => void;
     onNavigate?: (view: 'followUps' | 'tasks') => void;
+    onRefresh?: () => void;
 }
-
 const getDateKey = (value?: string | Date | null): string | null => {
     if (!value) return null;
 
@@ -63,7 +64,7 @@ const isCardInDailyAgenda = (
         isPrepWorkDue(card, laneTitle, dateKey)
     );
 };
-const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask, onNavigate }) => {
+const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask, onNavigate, onRefresh }) => {
     
 const plan = useExecutionPlanner(lanes, currentUser);
 const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
@@ -351,6 +352,34 @@ const AgendaCard: React.FC<{
     selectedDate: string;
 }> = ({ card, onResolve, focused, onFocus, selectedDate }) => {
     const [isResolving, setIsResolving] = useState(false);
+    const [openCalendar, setOpenCalendar] = useState(false);
+    const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+        const dateKey = getDateKey(card.plannedFinish);
+        if (!dateKey) return new Date();
+
+        const [year, month, day] = dateKey.split('-').map(Number);
+        return new Date(year, month - 1, day);
+    });
+    const [followUpDateOverride, setFollowUpDateOverride] = useState<string | null>(null);
+    const [isSavingFollowUpDate, setIsSavingFollowUpDate] = useState(false);
+
+    const handleFollowUpDateChange = async (dateString: string) => {
+        try {
+            setIsSavingFollowUpDate(true);
+
+            await client.put(`/cards/${card.id}`, {
+                plannedFinish: dateString
+            });
+
+            setFollowUpDateOverride(dateString);
+            setOpenCalendar(false);
+        } catch (error) {
+            console.error('Error updating Follow Up Date:', error);
+            alert('Could not update Follow Up Date. Please try again.');
+        } finally {
+            setIsSavingFollowUpDate(false);
+        }
+    };
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -377,7 +406,8 @@ const AgendaCard: React.FC<{
             : daysUntilPickup <= 2
                 ? '#d97706'
                 : '#475569';
-const followUpDateKey = getDateKey(card.plannedFinish);
+const effectiveFollowUpDate = followUpDateOverride || card.plannedFinish;
+const followUpDateKey = getDateKey(effectiveFollowUpDate);
 
 const isFollowUpOutdated = Boolean(
     followUpDateKey && followUpDateKey < selectedDate
@@ -420,10 +450,10 @@ const outdatedDateLabel = followUpDateKey
     marginBottom: '5px',
     borderRadius: '8px',
     background: focused ? '#f0f7ff' : '#ffffff',
-    border: focused ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+        border: focused ? '1px solid #93c5fd' : '1px solid #e2e8f0',
     boxSizing: 'border-box',
     cursor: 'pointer',
-    overflow: 'hidden'
+    overflow: 'visible'
 }}
         >
             <div style={{
@@ -492,14 +522,124 @@ const outdatedDateLabel = followUpDateKey
                 {card.workflowStatusLabel}
             </span>
 
-            <span style={{
-                color: deadlineColor,
-                fontSize: '11px',
-                fontWeight: 800,
-                whiteSpace: 'nowrap'
-            }}>
-                {deadlineText}
-            </span>
+            <div className={calendarStyles.calendarWrapper} style={{ position: 'relative' }}>
+    <button
+        type="button"
+        className={calendarStyles.calendarTrigger}
+        onClick={() => {
+            const currentKey = getDateKey(followUpDateOverride ?? card.plannedFinish);
+            if (currentKey) {
+                const [year, month, day] = currentKey.split('-').map(Number);
+                setCalendarMonth(new Date(year, month - 1, day));
+            } else {
+                setCalendarMonth(new Date());
+            }
+            setOpenCalendar(!openCalendar);
+        }}
+        disabled={isSavingFollowUpDate}
+    >
+        <Calendar size={13} />
+        {followUpDateOverride ?? card.plannedFinish
+            ? new Date(`${getDateKey(followUpDateOverride ?? card.plannedFinish)}T00:00:00`).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric'
+            })
+            : 'Select date'}
+    </button>
+
+    {openCalendar && (
+        <div className={calendarStyles.calendarPopup}>
+            <div className={calendarStyles.calendarHeader}>
+                <button
+                    type="button"
+                    className={calendarStyles.calendarNavButton}
+                    onClick={() => setCalendarMonth(new Date(
+                        calendarMonth.getFullYear(),
+                        calendarMonth.getMonth() - 1,
+                        1
+                    ))}
+                >
+                    <ChevronLeft size={16} />
+                </button>
+
+                <span className={calendarStyles.calendarMonthLabel}>
+                    {calendarMonth.toLocaleDateString('en-US', {
+                        month: 'long',
+                        year: 'numeric'
+                    })}
+                </span>
+
+                <button
+                    type="button"
+                    className={calendarStyles.calendarNavButton}
+                    onClick={() => setCalendarMonth(new Date(
+                        calendarMonth.getFullYear(),
+                        calendarMonth.getMonth() + 1,
+                        1
+                    ))}
+                >
+                    <ChevronRight size={16} />
+                </button>
+            </div>
+
+            <div className={calendarStyles.calendarWeekdays}>
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                    <span key={day} className={calendarStyles.calendarWeekday}>
+                        {day}
+                    </span>
+                ))}
+            </div>
+
+            <div className={calendarStyles.calendarGrid}>
+                {Array.from({
+                    length: new Date(
+                        calendarMonth.getFullYear(),
+                        calendarMonth.getMonth(),
+                        1
+                    ).getDay()
+                }).map((_, index) => (
+                    <span key={`empty-${index}`} />
+                ))}
+
+                {Array.from({
+                    length: new Date(
+                        calendarMonth.getFullYear(),
+                        calendarMonth.getMonth() + 1,
+                        0
+                    ).getDate()
+                }).map((_, index) => {
+                    const day = index + 1;
+                    const year = calendarMonth.getFullYear();
+                    const month = calendarMonth.getMonth();
+                    const dateString = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const selectedKey = getDateKey(followUpDateOverride ?? card.plannedFinish);
+
+                    return (
+                        <button
+                            key={dateString}
+                            type="button"
+                            className={`${calendarStyles.calendarDay} ${selectedKey === dateString ? calendarStyles.calendarDaySelected : ''}`}
+                            disabled={isSavingFollowUpDate}
+                            onClick={() => handleFollowUpDateChange(dateString)}
+                        >
+                            {day}
+                        </button>
+                    );
+                })}
+            </div>
+
+            <div className={calendarStyles.calendarFooter}>
+                <button
+                    type="button"
+                    className={calendarStyles.calendarCloseButton}
+                    onClick={() => setOpenCalendar(false)}
+                >
+                    Close
+                </button>
+            </div>
+        </div>
+    )}
+</div>
 
             <span className={`${styles.priorityBadge} ${styles[card.dynamicPriority.toLowerCase()]}`}>
                 {card.dynamicPriority}
@@ -853,7 +993,7 @@ const outdatedDateLabel = followUpDateKey
                     <span>Order Number</span>
                     <span>Pickup</span>
                     <span>Pending Process</span>
-                    <span>Deadline</span>
+                    <span>Follow Up Date</span>
                     <span>Priority</span>
                     <span>Status</span>
                 </div>
@@ -891,7 +1031,7 @@ selectedDate={selectedDate}
                     <span>Order Number</span>
                     <span>Pickup</span>
                     <span>Pending Process</span>
-                    <span>Deadline</span>
+                    <span>Follow Up Date</span>
                     <span>Priority</span>
                     <span>Status</span>
                 </div>
@@ -929,7 +1069,7 @@ selectedDate={selectedDate}
                     <span>Order Number</span>
                     <span>Pickup</span>
                     <span>Pending Process</span>
-                    <span>Deadline</span>
+                    <span>Follow Up Date</span>
                     <span>Priority</span>
                     <span>Status</span>
                 </div>

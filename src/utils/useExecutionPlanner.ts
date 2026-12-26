@@ -38,13 +38,16 @@ export const useExecutionPlanner = (lanes: Lane[], currentUser: User | null): Da
 
         const allUserTasks: PlannedCard[] = [];
 
-        lanes.forEach(lane => {
-            const titleLower = lane.title.toLowerCase();
-            const isDoneLane = titleLower.includes('done') || 
-                               titleLower.includes('finished') || 
+             lanes.forEach(lane => {
+            const titleLower = lane.title.toLowerCase().trim();
+
+            const isDoneLane = titleLower.includes('done') ||
+                               titleLower.includes('finished') ||
                                titleLower.includes('archive');
-            
-            if (isDoneLane) return;
+
+            const isFollowUpLane = ['fu1', 'fu2', 'fu3'].includes(titleLower);
+
+            if (isDoneLane || isFollowUpLane) return;
 
             lane.cards.forEach(card => {
                 const isAssigned = card.assignedUsers.some(u => u.id === currentUser.id);

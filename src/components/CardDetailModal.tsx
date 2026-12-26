@@ -135,27 +135,61 @@ const [movingLane, setMovingLane] = useState(false);
         try {
             setMovingLane(true);
 
+    const handleLaneChange = async (laneId: string) => {
+        if (laneId === selectedLaneId) return;
+
+        const targetLane = allLanes.find(lane => lane.id === laneId);
+
+        console.log('[LANE SELECTOR] Request:', {
+            cardId: card.id,
+            orderNumber: card.orderNumber,
+            currentLaneId: card.laneId,
+            requestedLaneId: laneId,
+            requestedLaneName: targetLane?.title
+        });
+
+        try {
+            setMovingLane(true);
+
             const res = await client.put(`/cards/${card.id}`, {
                 laneId
             });
 
-            if (res.data) {
-                setSelectedLaneId(laneId);
-                onUpdate(res.data);
-            } else {
+            console.log('[LANE SELECTOR] Server response:', {
+                requestedLaneId: laneId,
+                returnedLaneId: res.data?.laneId,
+                returnedCard: res.data
+            });
+
+            if (!res.data) {
                 throw new Error('Server returned an empty response');
             }
+
+            if (res.data.laneId !== laneId) {
+                throw new Error(
+                    `The server returned laneId ${res.data.laneId} instead of ${laneId}`
+                );
+            }
+
+            setSelectedLaneId(res.data.laneId);
+            onUpdate(res.data);
+
         } catch (error: any) {
-            console.error('Failed to move card:', error);
+            console.error('[LANE SELECTOR] Failed:', {
+                message: error.message,
+                status: error.response?.status,
+                response: error.response?.data
+            });
+
             alert(
                 error.response?.data?.error ||
+                error.message ||
                 'Could not move the card. Please try again.'
             );
         } finally {
             setMovingLane(false);
         }
     };
-
     
 const handleCreateTask = async () => {
     if (!newTaskName.trim()) return;
