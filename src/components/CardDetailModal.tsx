@@ -132,12 +132,6 @@ const [movingLane, setMovingLane] = useState(false);
     const handleLaneChange = async (laneId: string) => {
         if (laneId === selectedLaneId) return;
 
-        try {
-            setMovingLane(true);
-
-    const handleLaneChange = async (laneId: string) => {
-        if (laneId === selectedLaneId) return;
-
         const targetLane = allLanes.find(lane => lane.id === laneId);
 
         console.log('[LANE SELECTOR] Request:', {
@@ -189,8 +183,7 @@ const [movingLane, setMovingLane] = useState(false);
         } finally {
             setMovingLane(false);
         }
-    };
-    
+    };    
 const handleCreateTask = async () => {
     if (!newTaskName.trim()) return;
 
