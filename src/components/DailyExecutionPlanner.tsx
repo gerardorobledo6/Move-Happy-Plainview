@@ -59,10 +59,13 @@ const isCardInDailyAgenda = (
     laneTitle: string,
     dateKey: string
 ): boolean => {
-    return (
-        getDateKey(card.plannedFinish) === dateKey ||
-        isPrepWorkDue(card, laneTitle, dateKey)
-    );
+    const followUpDateKey = getDateKey(card.plannedFinish);
+
+    if (followUpDateKey) {
+        return followUpDateKey === dateKey;
+    }
+
+    return isPrepWorkDue(card, laneTitle, dateKey);
 };
 const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask, onNavigate, onRefresh }) => {
     
@@ -313,11 +316,18 @@ const tasksPendingCount = useMemo(() => {
         task.status === 'Pending'
     ).length;
 }, [allTasks, currentUser.id]);
+const handleReschedule = (cardId: string) => {
+    setRescheduledCardIds(prev =>
+        prev.includes(cardId) ? prev : [...prev, cardId]
+    );
+};
+
 const filteredPlan = useMemo(() => {
     const dateCards = plan.executionOrder.filter(card =>
-    isCardInDailyAgenda(card, card.columnName, selectedDate) &&
-    !completedCardIds.includes(card.id)
-);
+        isCardInDailyAgenda(card, card.columnName, selectedDate) &&
+        !completedCardIds.includes(card.id) &&
+        !rescheduledCardIds.includes(card.id)
+    );
 
     const processCards = selectedProcess
         ? dateCards.filter(card =>
@@ -334,8 +344,13 @@ const filteredPlan = useMemo(() => {
         high: plan.high.filter(card => visibleIds.has(card.id)),
         normal: plan.normal.filter(card => visibleIds.has(card.id))
     };
-}, [plan, selectedDate, selectedProcess, completedCardIds]);
-    const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}, [
+    plan,
+    selectedDate,
+    selectedProcess,
+    completedCardIds,
+    rescheduledCardIds
+]);    const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
     const handlePriorityToggle = (priority: 'URGENT' | 'HIGH' | 'NORMAL') => {
         setSelectedPriority(prev => prev === priority ? null : priority);
@@ -347,10 +362,11 @@ const filteredPlan = useMemo(() => {
 const AgendaCard: React.FC<{
     card: PlannedCard;
     onResolve: (id: string) => void | Promise<void>;
+    onReschedule: (id: string) => void;
     focused: boolean;
     onFocus: (id: string) => void;
     selectedDate: string;
-}> = ({ card, onResolve, focused, onFocus, selectedDate }) => {
+}> = ({ card, onResolve, onReschedule, focused, onFocus, selectedDate }) => {
     const [isResolving, setIsResolving] = useState(false);
     const [openCalendar, setOpenCalendar] = useState(false);
     const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
@@ -364,22 +380,26 @@ const AgendaCard: React.FC<{
     const [isSavingFollowUpDate, setIsSavingFollowUpDate] = useState(false);
 
     const handleFollowUpDateChange = async (dateString: string) => {
-        try {
-            setIsSavingFollowUpDate(true);
+    try {
+        setIsSavingFollowUpDate(true);
 
-            await client.put(`/cards/${card.id}`, {
-                plannedFinish: dateString
-            });
+        await client.put(`/cards/${card.id}`, {
+            plannedFinish: dateString
+        });
 
-            setFollowUpDateOverride(dateString);
-            setOpenCalendar(false);
-        } catch (error) {
-            console.error('Error updating Follow Up Date:', error);
-            alert('Could not update Follow Up Date. Please try again.');
-        } finally {
-            setIsSavingFollowUpDate(false);
+        setFollowUpDateOverride(dateString);
+        setOpenCalendar(false);
+
+        if (dateString !== selectedDate) {
+            onReschedule(card.id);
         }
-    };
+    } catch (error) {
+        console.error('Error updating Follow Up Date:', error);
+        alert('Could not update Follow Up Date. Please try again.');
+    } finally {
+        setIsSavingFollowUpDate(false);
+    }
+};	
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -1014,7 +1034,8 @@ const outdatedDateLabel = followUpDateKey
 }}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
-selectedDate={selectedDate}
+                        onReschedule={handleReschedule}
+                        selectedDate={selectedDate}
                     />
                 ))}
             </div>
