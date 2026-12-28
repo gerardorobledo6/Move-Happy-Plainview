@@ -447,26 +447,28 @@ const outdatedDateLabel = followUpDateKey
 };
 
     return (
-        <div
+                <div
             className={`${styles.agendaCard} ${focused ? styles.focused : ''}`}
             onClick={() => onFocus(card.id)}
             style={{
-    display: 'grid',
-    gridTemplateColumns: '1.35fr 1fr 0.85fr 1.35fr 1.2fr 0.85fr 1fr',
-    gap: '5px',
-    alignItems: 'center',
-    width: '100%',
-    minWidth: 0,
-    padding: '8px 10px',
-    minHeight: '52px',
-    marginBottom: '5px',
-    borderRadius: '8px',
-    background: focused ? '#f0f7ff' : '#ffffff',
-        border: focused ? '1px solid #93c5fd' : '1px solid #e2e8f0',
-    boxSizing: 'border-box',
-    cursor: 'pointer',
-    overflow: 'visible'
-}}
+                display: 'grid',
+                gridTemplateColumns: '1.35fr 1fr 0.85fr 1.35fr 1.2fr 0.85fr 1fr',
+                gap: '5px',
+                alignItems: 'center',
+                width: '100%',
+                minWidth: 0,
+                padding: '8px 10px',
+                minHeight: '52px',
+                marginBottom: '5px',
+                borderRadius: '8px',
+                background: focused ? '#f0f7ff' : '#ffffff',
+                border: focused ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                boxSizing: 'border-box',
+                cursor: 'pointer',
+                position: 'relative',
+                zIndex: openCalendar ? 1000 : 1,
+                overflow: 'visible'
+            }}
         >
             <div style={{
     display: 'flex',
