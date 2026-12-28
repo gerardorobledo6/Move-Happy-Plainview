@@ -363,9 +363,10 @@ const Board = () => {
                     status: 'Unblocked'
                 });
             }
-        } catch (error) {
+                } catch (error) {
             console.error("Failed to auto-advance task", error);
-            fetchLanes();
+            await fetchLanes();
+            throw error;
         }
     };
 

@@ -1027,14 +1027,18 @@ const outdatedDateLabel = followUpDateKey
                         key={card.id}
                         card={card}
                         onResolve={async (id) => {
+    if (onResolveTask) {
+        await onResolveTask(id);
+    }
+
     await client.post('/daily-agenda/complete-card', {
         dateKey: selectedDate,
         cardId: id
     });
 
     setCompletedCardIds(prev =>
-    prev.includes(id) ? prev : [...prev, id]
-);
+        prev.includes(id) ? prev : [...prev, id]
+    );
 }}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
@@ -1066,14 +1070,18 @@ const outdatedDateLabel = followUpDateKey
                         key={card.id}
                         card={card}
                         onResolve={async (id) => {
+    if (onResolveTask) {
+        await onResolveTask(id);
+    }
+
     await client.post('/daily-agenda/complete-card', {
         dateKey: selectedDate,
         cardId: id
     });
 
     setCompletedCardIds(prev =>
-    prev.includes(id) ? prev : [...prev, id]
-);
+        prev.includes(id) ? prev : [...prev, id]
+    );
 }}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
@@ -1104,14 +1112,18 @@ selectedDate={selectedDate}
                         key={card.id}
                         card={card}
                         onResolve={async (id) => {
+    if (onResolveTask) {
+        await onResolveTask(id);
+    }
+
     await client.post('/daily-agenda/complete-card', {
         dateKey: selectedDate,
         cardId: id
     });
 
     setCompletedCardIds(prev =>
-    prev.includes(id) ? prev : [...prev, id]
-);
+        prev.includes(id) ? prev : [...prev, id]
+    );
 }}
                         focused={focusedTaskId === card.id}
                         onFocus={setFocusedTaskId}
