@@ -11,7 +11,6 @@ import TasksView from '../components/TasksView';
 import UserManagementModal from '../components/UserManagementModal';
 import KanbanInsightsPanel from '../components/KanbanInsightsPanel';
 import DailyExecutionPlanner from '../components/DailyExecutionPlanner';
-import SmartStartModal from '../components/SmartStartModal';
 import ExecutiveDashboard from '../components/ExecutiveDashboard';
 import FollowUpCenter from '../components/FollowUpCenter';
 import { exportToExcel } from '../utils/excelExport';
@@ -34,7 +33,6 @@ const Board = () => {
     const [selectedCard, setSelectedCard] = useState<Card | null>(null);
     const [lanes, setLanes] = useState<Lane[]>([]);
     const [refreshKey, setRefreshKey] = useState(0);
-    const [showSmartStart, setShowSmartStart] = useState(false);
 
     const handleNavigate = (targetView: string) => {
         const routes: Record<string, string> = {
@@ -167,19 +165,7 @@ const Board = () => {
         }
     }, [filters, view, showSidebar, user?.id, restoredForUser]);
 
-    useEffect(() => {
-        if (user && lanes.length > 0) {
-            const today = new Date().toDateString();
-            const lastLoginKey = `lastLogin_${user.id}`;
-            const lastLogin = localStorage.getItem(lastLoginKey);
-
-            if (lastLogin !== today) {
-                setShowSmartStart(true);
-                localStorage.setItem(lastLoginKey, today);
-            }
-        }
-    }, [user, lanes.length]);
-
+   
     const fetchUsers = async () => {
         try {
             const res = await client.get('/users');
@@ -588,17 +574,7 @@ const Board = () => {
                 />
             )}
 
-            {showSmartStart && user && (
-                <SmartStartModal
-                    user={user}
-                    lanes={lanes}
-                    onClose={() => setShowSmartStart(false)}
-                    onStartDay={() => {
-                        setShowSmartStart(false);
-                        handleNavigate('planner');
-                    }}
-                />
-            )}
+           
         </div>
     );
 };
