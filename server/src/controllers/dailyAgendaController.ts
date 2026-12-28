@@ -22,6 +22,15 @@ export const saveDailyAgendaSnapshot = async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid date or card list' });
         }
 
+        const todayInMexico = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'America/Mexico_City',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).format(new Date());
+
+        const isFutureDate = dateKey > todayInMexico;
+
         const snapshot = await prisma.dailyAgendaSnapshot.upsert({
             where: {
                 userId_dateKey: {
@@ -29,7 +38,14 @@ export const saveDailyAgendaSnapshot = async (req: Request, res: Response) => {
                     dateKey
                 }
             },
-            update: {},
+            update: isFutureDate
+                ? {
+                    cardIds,
+                    initialCount: cardIds.length,
+                    completedCardIds: [],
+                    rescheduledCardIds: []
+                }
+                : {},
             create: {
                 userId,
                 dateKey,

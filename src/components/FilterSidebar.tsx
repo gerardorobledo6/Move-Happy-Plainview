@@ -1,10 +1,11 @@
+
 import styles from './FilterSidebar.module.css';
 import { User, Lane } from '../types';
 import client from '../api/client';
 
-import { ChevronRight, Search, PanelLeft, Users, Calendar, Flag, ClipboardList } from 'lucide-react';
+import { ChevronRight, Search, PanelLeft, Users, Calendar, ClipboardList } from 'lucide-react';
 import { useState } from 'react';
-import PriorityChart from './PriorityChart';
+
 
 interface FilterState {
     search: string;
@@ -25,7 +26,6 @@ interface Props {
 
 const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, lanes, onToggleSidebar }) => {
     const [isUsersExpanded, setIsUsersExpanded] = useState(false);
-    const [isPriorityExpanded, setIsPriorityExpanded] = useState(false);
     const [isPlannedStartExpanded, setIsPlannedStartExpanded] = useState(false);
     const [isPlannedFinishExpanded, setIsPlannedFinishExpanded] = useState(false);
 
@@ -50,14 +50,6 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
         }));
     };
 
-    const togglePriority = (priority: string) => {
-        setFilters(prev => ({
-            ...prev,
-            priorities: prev.priorities.includes(priority)
-                ? prev.priorities.filter(p => p !== priority)
-                : [...prev.priorities, priority]
-        }));
-    };
 
     const handleCreateTask = async () => {
         if (!newTaskName.trim()) {
@@ -70,7 +62,7 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
             return;
         }
 
-                const normalizedOrderNumber = selectedOrderNumber.trim().toLowerCase();
+        const normalizedOrderNumber = selectedOrderNumber.trim().toLowerCase();
 
         const selectedCard = lanes
             .flatMap(lane => lane.cards)
@@ -149,7 +141,7 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
 
             {isOpen && (
                 <>
-                                        <div className={styles.filterCard}>
+                    <div className={styles.filterCard}>
                         <div className={styles.filterHeader} onClick={() => setIsUsersExpanded(!isUsersExpanded)}>
                             <div>
                                 <div className={styles.filterTitle}>
@@ -260,7 +252,7 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
                                         </select>
                                     </div>
 
-                                                                        <div>
+                                    <div>
                                         <label style={{ display: 'block', fontSize: '12px', marginBottom: '5px' }}>
                                             Order Number
                                         </label>
@@ -368,43 +360,6 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
                             </div>
                         )}
                     </div>
-
-                    <div className={styles.filterCard}>
-                        <div className={styles.filterHeader} onClick={() => setIsPriorityExpanded(!isPriorityExpanded)}>
-                            <div>
-                                <div className={styles.filterTitle}>
-                                    <Flag size={14} /> Priority
-                                </div>
-                                {!isPriorityExpanded && (
-                                    <div className={styles.filterPreview}>
-                                        {filters.priorities.length > 0 ? filters.priorities.join(', ') : 'Any priority'}
-                                    </div>
-                                )}
-                            </div>
-                            <ChevronRight size={16} style={{ transition: 'transform 0.2s', transform: isPriorityExpanded ? 'rotate(90deg)' : 'none', color: '#94a3b8' }} />
-                        </div>
-                        {isPriorityExpanded && (
-                            <div className={styles.filterContent}>
-                                <div className={styles.list}>
-                                    {['Low', 'Normal', 'High', 'Urgent'].map(p => (
-                                        <label key={p} className={styles.checkbox}>
-                                            <input
-                                                type="checkbox"
-                                                checked={filters.priorities.includes(p)}
-                                                onChange={() => togglePriority(p)}
-                                            />
-                                            {p}
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    <PriorityChart lanes={lanes} />
-
-
-
                 </>
             )}
         </div>

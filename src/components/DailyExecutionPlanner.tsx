@@ -69,7 +69,16 @@ useEffect(() => {
 
             if (cancelled) return;
 
-            if (response.data) {
+                        const todayInMexico = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Mexico_City',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(new Date());
+
+            const isFutureDate = selectedDate > todayInMexico;
+
+            if (response.data && !isFutureDate) {
                 setInitialCount(response.data.initialCount);
                 setInitialCardIds(response.data.cardIds || []);
                 setCompletedCardIds(response.data.completedCardIds || []);
@@ -98,6 +107,13 @@ useEffect(() => {
             setCompletedCardIds(saveResponse.data.completedCardIds || []);
             setRescheduledCardIds(saveResponse.data.rescheduledCardIds || []);
 
+            if (cancelled) return;
+
+            setInitialCount(saveResponse.data.initialCount);
+            setInitialCardIds(saveResponse.data.cardIds || cardIds);
+            setCompletedCardIds(saveResponse.data.completedCardIds || []);
+            setRescheduledCardIds(saveResponse.data.rescheduledCardIds || []);
+
         } catch (error) {
             console.error('Failed to load daily agenda snapshot:', error);
         } finally {
@@ -115,14 +131,26 @@ useEffect(() => {
 }, [currentUser?.id, selectedDate, lanes]);
 
 const dailyProgress = useMemo(() => {
-    const initial = initialCount ?? 0;
+    const followUpLaneCardIds = lanes
+        .filter(lane =>
+            ['fu1', 'fu2', 'fu3'].includes(
+                lane.title.trim().toLowerCase()
+            )
+        )
+        .flatMap(lane => lane.cards.map(card => card.id));
 
-    const completed = initialCardIds.filter(cardId =>
+    const eligibleCardIds = initialCardIds.filter(
+        cardId => !followUpLaneCardIds.includes(cardId)
+    );
+
+    const initial = eligibleCardIds.length;
+
+    const completed = eligibleCardIds.filter(cardId =>
         completedCardIds.includes(cardId)
     ).length;
 
     const rescheduledPending = rescheduledCardIds.filter(cardId =>
-        initialCardIds.includes(cardId) &&
+        eligibleCardIds.includes(cardId) &&
         !completedCardIds.includes(cardId)
     ).length;
 
@@ -140,7 +168,8 @@ const dailyProgress = useMemo(() => {
         completed,
         percentage
     };
-}, [initialCount, initialCardIds, completedCardIds, rescheduledCardIds]);const processCounts = useMemo(() => {
+}, [initialCount, initialCardIds, completedCardIds, rescheduledCardIds, lanes]);
+const processCounts = useMemo(() => {
     const processNames = [
         'Welcome',
         'Prep',
