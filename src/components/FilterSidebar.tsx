@@ -1,11 +1,9 @@
-
 import styles from './FilterSidebar.module.css';
 import { User, Lane } from '../types';
 import client from '../api/client';
 
-import { ChevronRight, Search, PanelLeft, Users, Calendar, ClipboardList } from 'lucide-react';
+import { ChevronRight, Search, PanelLeft, Users, Calendar, ClipboardList, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
-
 
 interface FilterState {
     search: string;
@@ -13,6 +11,7 @@ interface FilterState {
     priorities: string[];
     plannedStart: string;
     plannedFinish: string;
+    overdueOnly: boolean;
 }
 
 interface Props {
@@ -37,6 +36,24 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
     const [selectedOrderNumber, setSelectedOrderNumber] = useState('');
     const [isCreatingTask, setIsCreatingTask] = useState(false);
 
+    const todayInMexico = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Mexico_City',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date());
+
+    const overdueCount = lanes
+        .filter(lane => !['finished', 'del live', 'with claim'].includes(lane.title.trim().toLowerCase()))
+        .flatMap(lane => lane.cards)
+        .filter(card =>
+            card.plannedFinish &&
+            card.plannedFinish.slice(0, 10) < todayInMexico &&
+            (
+                filters.userIds.length === 0 ||
+                card.assignedUsers?.some(user => filters.userIds.includes(user.id))
+            )
+        ).length;
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFilters(prev => ({ ...prev, search: e.target.value }));
     };
@@ -49,7 +66,6 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
                 : [...prev.userIds, userId]
         }));
     };
-
 
     const handleCreateTask = async () => {
         if (!newTaskName.trim()) {
@@ -205,7 +221,6 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
                         {isNewTaskExpanded && (
                             <div className={styles.filterContent}>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-
                                     <div>
                                         <label style={{ display: 'block', fontSize: '12px', marginBottom: '5px' }}>
                                             Task Name
@@ -273,7 +288,6 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
                                     >
                                         {isCreatingTask ? 'Creating...' : 'Create Task'}
                                     </button>
-
                                 </div>
                             </div>
                         )}
@@ -360,6 +374,32 @@ const FilterSidebar: React.FC<Props> = ({ isOpen, filters, setFilters, users, la
                             </div>
                         )}
                     </div>
+
+                    {/* OVERDUE CARDS */}
+                    <button
+                        type="button"
+                        onClick={() => setFilters(prev => ({ ...prev, overdueOnly: !prev.overdueOnly }))}
+                        style={{
+                            width: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            border: filters.overdueOnly ? '1px solid #dc2626' : '1px solid #e2e8f0',
+                            background: filters.overdueOnly ? '#fff1f2' : '#fff',
+                            color: '#1e293b',
+                            cursor: 'pointer',
+                            padding: '12px',
+                            borderRadius: '8px',
+                            marginTop: '8px',
+                            fontSize: '13px'
+                        }}
+                    >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
+                            <AlertCircle size={16} color="#dc2626" />
+                            Overdue Cards
+                        </span>
+                        <span style={{ fontWeight: 700 }}>{overdueCount}</span>
+                    </button>
                 </>
             )}
         </div>

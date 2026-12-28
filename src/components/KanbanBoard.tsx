@@ -15,6 +15,7 @@ interface Props {
         priorities: string[];
         plannedStart?: string;
         plannedFinish?: string;
+        overdueOnly?: boolean;
     };
     onCardClick?: (card: Card) => void;
     lanes: Lane[];
@@ -23,9 +24,8 @@ interface Props {
     onAddColumn: () => void;
     onRenameLane: (lane: Lane) => void;
     onDeleteLane: (lane: Lane) => void;
-onMoveLane: (lane: Lane, direction: 'left' | 'right') => void;
+    onMoveLane: (lane: Lane, direction: 'left' | 'right') => void;
 }
-
 const KanbanBoard: React.FC<Props> = ({
     filters,
     onCardClick,
@@ -280,8 +280,26 @@ const [activeCard, setActiveCard] = useState<Card | null>(null);
                 if (!card.plannedFinish || !card.plannedFinish.startsWith(filters.plannedFinish)) return false;
             }
 
-            return true;
-        }).sort((a, b) => {
+            if (filters?.overdueOnly) {
+                const todayInMexico = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'America/Mexico_City',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit'
+                }).format(new Date());
+
+                const laneName = lane.title.trim().toLowerCase();
+                const isTerminalLane = ['finished', 'del live', 'with claim'].includes(laneName);
+
+                if (isTerminalLane) return false;
+
+                if (!card.plannedFinish) return false;
+
+                const followUpDate = card.plannedFinish.slice(0, 10);
+                if (followUpDate >= todayInMexico) return false;
+            }
+
+            return true;        }).sort((a, b) => {
             // Cards without Planned Finish go to the bottom
             if (!a.plannedFinish && !b.plannedFinish) return 0;
             if (!a.plannedFinish) return 1;

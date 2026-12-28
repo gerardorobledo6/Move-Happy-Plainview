@@ -57,6 +57,7 @@ const Board = () => {
         priorities: [] as string[],
         plannedStart: '',
         plannedFinish: '',
+        overdueOnly: false,
     });
 
     const [users, setUsers] = useState<User[]>([]);
