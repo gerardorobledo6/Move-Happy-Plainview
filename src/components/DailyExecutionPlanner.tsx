@@ -24,50 +24,13 @@ const getDateKey = (value?: string | Date | null): string | null => {
     return dateString.slice(0, 10);
 };
 
-const isPrepWorkDue = (
-    card: Card,
-    laneTitle: string,
-    dateKey: string
-): boolean => {
-    if (!laneTitle.trim().toLowerCase().includes('prep')) {
-        return false;
-    }
-
-    const pickupDateKey = getDateKey(card.pickupDate);
-
-    if (!pickupDateKey) return false;
-
-    const selectedDate = new Date(`${dateKey}T00:00:00`);
-    const pickupDate = new Date(`${pickupDateKey}T00:00:00`);
-
-    if (
-        Number.isNaN(selectedDate.getTime()) ||
-        Number.isNaN(pickupDate.getTime())
-    ) {
-        return false;
-    }
-
-    const daysUntilPickup = Math.round(
-        (pickupDate.getTime() - selectedDate.getTime()) / 86400000
-    );
-
-    return daysUntilPickup <= 10;
-};
-
 const isCardInDailyAgenda = (
     card: Card,
     laneTitle: string,
     dateKey: string
 ): boolean => {
-    const followUpDateKey = getDateKey(card.plannedFinish);
-
-    if (followUpDateKey) {
-        return followUpDateKey === dateKey;
-    }
-
-    return isPrepWorkDue(card, laneTitle, dateKey);
-};
-const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask, onNavigate, onRefresh }) => {
+    return getDateKey(card.plannedFinish) === dateKey;
+};const DailyExecutionPlanner: React.FC<Props> = ({ lanes, currentUser, onBack, onResolveTask, onNavigate, onRefresh }) => {
     
 const plan = useExecutionPlanner(lanes, currentUser);
 const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
