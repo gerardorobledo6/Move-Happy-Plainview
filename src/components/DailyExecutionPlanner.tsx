@@ -78,14 +78,6 @@ useEffect(() => {
 
             const isFutureDate = selectedDate > todayInMexico;
 
-            if (response.data && !isFutureDate) {
-                setInitialCount(response.data.initialCount);
-                setInitialCardIds(response.data.cardIds || []);
-                setCompletedCardIds(response.data.completedCardIds || []);
-                setRescheduledCardIds(response.data.rescheduledCardIds || []);
-                return;
-            }
-
             const startingCards = lanes.flatMap(lane =>
                 lane.cards.filter(card =>
                     card.assignedUsers.some(user => user.id === currentUser.id) &&
@@ -95,6 +87,20 @@ useEffect(() => {
 
             const cardIds = startingCards.map(card => card.id);
 
+            if (
+                response.data &&
+                !isFutureDate &&
+                (
+                    (response.data.cardIds || []).length > 0 ||
+                    cardIds.length === 0
+                )
+            ) {
+                setInitialCount(response.data.initialCount);
+                setInitialCardIds(response.data.cardIds || []);
+                setCompletedCardIds(response.data.completedCardIds || []);
+                setRescheduledCardIds(response.data.rescheduledCardIds || []);
+                return;
+            }
             const saveResponse = await client.post('/daily-agenda/snapshot', {
                 dateKey: selectedDate,
                 cardIds

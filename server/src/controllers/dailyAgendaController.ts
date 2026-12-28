@@ -31,6 +31,21 @@ export const saveDailyAgendaSnapshot = async (req: Request, res: Response) => {
 
         const isFutureDate = dateKey > todayInMexico;
 
+        const existingSnapshot = await prisma.dailyAgendaSnapshot.findUnique({
+            where: {
+                userId_dateKey: {
+                    userId,
+                    dateKey
+                }
+            }
+        });
+
+        const shouldRepairEmptyTodaySnapshot =
+            dateKey === todayInMexico &&
+            existingSnapshot !== null &&
+            existingSnapshot.cardIds.length === 0 &&
+            cardIds.length > 0;
+
         const snapshot = await prisma.dailyAgendaSnapshot.upsert({
             where: {
                 userId_dateKey: {
@@ -45,7 +60,12 @@ export const saveDailyAgendaSnapshot = async (req: Request, res: Response) => {
                     completedCardIds: [],
                     rescheduledCardIds: []
                 }
-                : {},
+                : shouldRepairEmptyTodaySnapshot
+                    ? {
+                        cardIds,
+                        initialCount: cardIds.length
+                    }
+                    : {},
             create: {
                 userId,
                 dateKey,
