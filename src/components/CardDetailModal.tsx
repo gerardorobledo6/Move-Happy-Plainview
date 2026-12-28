@@ -144,8 +144,7 @@ const [movingLane, setMovingLane] = useState(false);
 
         try {
             setMovingLane(true);
-
-            const res = await client.put(`/cards/${card.id}`, {
+           const res = await client.put(`/cards/${card.id}`, {
                 laneId
             });
 
