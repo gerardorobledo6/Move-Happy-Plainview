@@ -137,16 +137,21 @@ useEffect(() => {
 }, [currentUser?.id, selectedDate, lanes]);
 
 const dailyProgress = useMemo(() => {
-    const followUpLaneCardIds = lanes
+    const excludedLaneCardIds = lanes
         .filter(lane =>
-            ['fu1', 'fu2', 'fu3'].includes(
-                lane.title.trim().toLowerCase()
-            )
+            [
+                'fu1',
+                'fu2',
+                'fu3',
+                'finished',
+                'del live',
+                'with claim'
+            ].includes(lane.title.trim().toLowerCase())
         )
         .flatMap(lane => lane.cards.map(card => card.id));
 
     const eligibleCardIds = initialCardIds.filter(
-        cardId => !followUpLaneCardIds.includes(cardId)
+        cardId => !excludedLaneCardIds.includes(cardId)
     );
 
     const initial = eligibleCardIds.length;
@@ -174,8 +179,7 @@ const dailyProgress = useMemo(() => {
         completed,
         percentage
     };
-}, [initialCount, initialCardIds, completedCardIds, rescheduledCardIds, lanes]);
-const processCounts = useMemo(() => {
+}, [initialCount, initialCardIds, completedCardIds, rescheduledCardIds, lanes]);const processCounts = useMemo(() => {
     const processNames = [
         'Welcome',
         'Prep',
