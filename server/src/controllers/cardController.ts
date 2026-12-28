@@ -182,33 +182,50 @@ const currentCard = await prisma.card.findUnique({
             });
         }
 
-        // Automatically move FU3 cards to LC when either Loading Confirmation date exists
-        const effectiveLoadingStart = loadingStart !== undefined
-            ? (loadingStart ? new Date(loadingStart) : null)
-            : currentCard.loadingStart;
+        // Automatically move cards to LC only when a Loading Confirmation date actually changes
+const effectiveLoadingStart = loadingStart !== undefined
+    ? (loadingStart ? new Date(loadingStart) : null)
+    : currentCard.loadingStart;
 
-        const effectiveLoadingFinish = loadingFinish !== undefined
-                   // Automatically move cards to LC when either Loading Confirmation date is added
-        const loadingConfirmationUpdated =
-            loadingStart !== undefined || loadingFinish !== undefined;
+const effectiveLoadingFinish = loadingFinish !== undefined
+    ? (loadingFinish ? new Date(loadingFinish) : null)
+    : currentCard.loadingFinish;
 
-        if (
-            loadingConfirmationUpdated &&
-            (effectiveLoadingStart || effectiveLoadingFinish)
-        ) {
-            const allLanes = await prisma.lane.findMany({
-                select: { id: true, title: true }
-            });
+const loadingStartChanged =
+    loadingStart !== undefined &&
+    (
+        (loadingStart ? new Date(loadingStart).getTime() : null) !==
+        (currentCard.loadingStart?.getTime() ?? null)
+    );
 
-            const lcLane = allLanes.find(
-                lane => lane.title.toLowerCase().replace(/\s+/g, '') === 'lc'
-            );
+const loadingFinishChanged =
+    loadingFinish !== undefined &&
+    (
+        (loadingFinish ? new Date(loadingFinish).getTime() : null) !==
+        (currentCard.loadingFinish?.getTime() ?? null)
+    );
 
-            if (lcLane) {
-                data.laneId = lcLane.id;
-                data.manualLaneOverride = true;
-            }
-        }
+const loadingConfirmationChanged =
+    loadingStartChanged || loadingFinishChanged;
+
+if (
+    loadingConfirmationChanged &&
+    (effectiveLoadingStart || effectiveLoadingFinish) &&
+    laneId === undefined
+) {
+    const allLanes = await prisma.lane.findMany({
+        select: { id: true, title: true }
+    });
+
+    const lcLane = allLanes.find(
+        lane => lane.title.toLowerCase().replace(/\s+/g, '') === 'lc'
+    );
+
+    if (lcLane) {
+        data.laneId = lcLane.id;
+        data.manualLaneOverride = true;
+    }
+}
 
         let newAssignees: string[] = [];
         if (assignedUserIds !== undefined) {

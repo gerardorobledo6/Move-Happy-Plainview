@@ -208,35 +208,69 @@ const Board = () => {
     };
 
     const handleUpdateCard = (updatedCard?: Card) => {
-        if (updatedCard) {
-            setLanes(prevLanes => {
-                const targetLaneExists = prevLanes.some(
-                    lane => lane.id === updatedCard.laneId
+    console.log('[BOARD UPDATE] Received card:', {
+        id: updatedCard?.id,
+        orderNumber: updatedCard?.orderNumber,
+        laneId: updatedCard?.laneId,
+        currentBoardLanes: lanes.map(lane => ({
+            id: lane.id,
+            title: lane.title,
+            containsCard: lane.cards.some(c => c.id === updatedCard?.id)
+        }))
+    });
+
+    if (updatedCard) {
+        setLanes(prevLanes => {
+            const sourceLane = prevLanes.find(
+                lane => lane.cards.some(c => c.id === updatedCard.id)
+            );
+
+            const targetLane = prevLanes.find(
+                lane => lane.id === updatedCard.laneId
+            );
+
+            console.log('[BOARD UPDATE] Before update:', {
+                cardId: updatedCard.id,
+                sourceLane: sourceLane?.title,
+                sourceLaneId: sourceLane?.id,
+                targetLane: targetLane?.title,
+                targetLaneId: targetLane?.id
+            });
+
+            if (!targetLane) {
+                console.error(
+                    '[BOARD UPDATE] Target lane not found:',
+                    updatedCard.laneId
                 );
 
-                if (!targetLaneExists) {
-                    return prevLanes.map(lane => ({
-                        ...lane,
-                        cards: lane.cards.map(c =>
-                            c.id === updatedCard.id ? updatedCard : c
-                        )
-                    }));
-                }
+                return prevLanes;
+            }
 
-                return prevLanes.map(lane => ({
-                    ...lane,
-                    cards: lane.id === updatedCard.laneId
-                        ? [
-                            ...lane.cards.filter(c => c.id !== updatedCard.id),
-                            updatedCard
-                        ]
-                        : lane.cards.filter(c => c.id !== updatedCard.id)
-                }));
-            });
-        } else {
-            fetchLanes();
-        }
-    };
+            const nextLanes = prevLanes.map(lane => ({
+                ...lane,
+                cards: lane.id === updatedCard.laneId
+                    ? [
+                        ...lane.cards.filter(c => c.id !== updatedCard.id),
+                        updatedCard
+                    ]
+                    : lane.cards.filter(c => c.id !== updatedCard.id)
+            }));
+
+            console.log('[BOARD UPDATE] After update:', 
+                nextLanes
+                    .filter(lane => lane.cards.some(c => c.id === updatedCard.id))
+                    .map(lane => ({
+                        title: lane.title,
+                        id: lane.id
+                    }))
+            );
+
+            return nextLanes;
+        });
+    } else {
+        fetchLanes();
+    }
+};
 
     const handleOpenCardFromId = (cardId: string) => {
         let foundCard = null;
